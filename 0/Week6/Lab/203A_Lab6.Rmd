@@ -1,0 +1,436 @@
+---
+title: "F23_203A_Lab_6"
+output: pdf_document
+---
+
+```{r setup, echo = FALSE}
+if (.Platform$OS.type == "windows"){
+  root_dir <- shell("echo %USERPROFILE%", intern = TRUE)
+  main_dir <- "Box/Biostat203A_Lab_2023/Week6/Lab 6-20211001"
+} else {
+  root_dir <- system("echo ~", intern=TRUE)
+  main_dir <- "Library/CloudStorage/Box-Box/Biostat203A_Lab_2023/Week6/Lab 6-20211001"
+}
+
+# On your machine, set the `main_dir` to the folder where you've downloaded
+# the files
+
+```
+
+## Introduction
+
+In this lab, you will practice identifying, selecting and modifying values within R objects. You will
+review the various methods for indexing elements and modifying values based on logical processing.
+You will also learn about working with dates in R and receive an introduction to a few useful R
+functions.
+
+## The Supreme Court Justices Data Set
+
+In this lab, we will work with a data set containing demographic and other basic information on all
+persons officially nominated to serve on the Supreme Court of the United States (with the exception
+of the most recent nominee, Kavanaugh). This represents a reduced set of variables obtained from a
+database compiled by a group of investigators out of the University of Washington in St. Louis, led by
+Lee Epstein and Thomas G. Walker. Funding was provided for the compilation and maintenance of
+this database by the National Science Foundation.
+
+Documentation for the database (The Codebook), including more detailed description of the variables
+noted below can be found at: http://epstein.wustl.edu/research/justicesdataCodebook.pdf
+
+The following variables are included in the supreme_court_justices.csv file:
+
+    name: Nominee's Full Name
+    
+    yrnom: Year of Nomination to the Court
+    
+    posit: Nominated for Chief or Associate Justice
+    
+    recess: Was this a Recess Appointment?
+    
+    success: Did the Nominee Become a Justice or Chief Justice?
+    
+    id: Unique Nomination Identification Number
+    
+    analu: Unit of Analysis
+    
+    birdate: Nominee's Date of Birth
+    
+    birthst: Nominee's Place of Birth - State or Country
+    
+    famses: Nominee's Family Economic Status
+    
+    nomrelig: Nominee's Religion
+    
+    race: Nominee's Race/Ethnicity
+    
+    gender: Nominee's Gender
+  
+    deathdt: Date of Death
+    
+Citation:Epstein, Lee, Thomas G. Walker, Nancy Staudt, Scott Hendrickson, and Jason Roberts.
+(2017). "The U.S. Supreme Court Justices Database." November 1. At:
+http://epstein.wustl.edu/research/justicesdata.html.
+
+Let’s create a data frame called justices by reading in the supreme_court_justices.csv file.
+
+
+```{r}
+input_dir <- main_dir
+infile <- "supreme_court_justices.csv"
+justices <- read.csv(file.path(root_dir, input_dir, infile),
+                     stringsAsFactors = FALSE, header=TRUE)
+
+head(justices)
+```
+
+## Calculations Using Date Variables
+
+One useful demographic characteristic that is not present in the current data set is nominee age at the time of nomination. This, however, is something we can calculate (approximately) using the variables `birdate` and `yrnom`. This will require several steps.
+
+First, we will need to convert the variable `birdate` in our R data frame to a numeric variable of the appropriate date class (it is currently stored as a character object).
+
+```{r}
+typeof(justices$birdate)
+```
+
+We will do this using the as.Date function which is typically executed using the command `as.Date(x, “format”)`, where x is the character object and format refers to an appropriate date format.
+
+
+Let’s review the symbols used to construct date formats that R recognizes:
+
+    Symbols       Meaning                   Example
+
+    %d            Numeric Day (00-31)       01-31
+
+    %a            Abbreviated weekday       Mond
+
+    %A            Unabbreviated weekday     Monday
+
+    %m            Numeric month (00-12)     00-12
+
+    %b            Abbreviated month         Jan
+
+    %B            Unabbreviated month       January
+
+    %y            2-digit year              98
+
+    %Y            4-digit year              1998
+
+
+Using the above, we can create a new variable in our data frame justices that contains the numeric date of birth variable we are interested in. Let’s look at what values our birdate variable consists of:
+
+```{r}
+head(justices$birdate)
+```
+
+Unfortunately, this alerts us to another problem. Some nominees appear to have unknown birth dates designated using 999. UNKNOWN (these belong to some of the earlier nominees). Before converting birdate to a numeric variable we will need to remove these character values. For
+our purposes, it will suffice to set all instances of 999. UNKNOWN to the R symbol for missing data,NA.
+
+Luckily, read.csv takes an argument called na.strings that can be used if there is a special symbol used to represent missing information. R will then convert all instances of the special symbol to NA, which is R’s missing information symbol. The following code will read in any
+value of 999. UNKNOWN as NA.
+
+```{r}
+input_dir <- main_dir
+infile <- "supreme_court_justices.csv"
+
+justices <- read.csv(file.path(root_dir, input_dir, infile), 
+                     stringsAsFactors = FALSE, na.strings = c("999. UNKNOWN"))
+
+head(justices$birdate)
+```
+
+We can now use the as.Date function to convert birdate to a numeric variable. This is done by writing over the existing character variable.
+
+```{r}
+justices$birdate <- as.Date(justices$birdate, "%m/%d/%Y")
+```
+
+To verify that this function worked, run the following two lines:
+
+```{r}
+typeof(justices$birdate)
+```
+
+```{r}
+head(justices$birdate, 10)
+```
+
+## Exercise 1
+
+Calculate the mean age of nominees in our justices data frame on their date of death. In doing so, create a new variable named `deathage`. Note that there are two values in the `deathdt` column that you will need to set to missing (NA). These values can be found in the codebook or alternatively by using the tail function.
+
+```{r}
+tail(justices$deathd)
+```
+
+```{r}
+input_dir <- main_dir
+infile <- "supreme_court_justices.csv"
+
+justices <-
+  read.csv(
+    file.path(root_dir, input_dir, infile),
+    stringsAsFactors = FALSE,
+    na.strings = c(
+      "999. UNKNOWN",
+      "999. JUSTICE STILL ON COURT",
+      "777. JUSTICE OR NOMINEE STILL ALIVE"
+    )
+  )
+```
+
+```{r}
+typeof(justices$birdate)
+
+justices$birdate <- as.Date(justices$birdate, "%m/%d/%Y") 
+# reloaded data, so reconverting birdate into a numeric variable
+
+justices$deathd <- as.Date(justices$deathd, "%m/%d/%Y") 
+# converting deathd into a numeric variable
+
+justices$deathage <- justices$deathd - justices$birdate 
+# age at death calculation (currently in days)
+
+class(justices$deathage) 
+# currently the class of deathage is "difftime"
+```
+
+Although we appear to have correctly calculated the age at which each individual was nominated, we would probably prefer that age be displayed in years, rounding to the nearest year. We would also prefer that our new age variable not be of class `difftime` (since this class results in titles such as Time differences in days being displayed along with requested output). Both these things can be accomplished using the following command which invokes the `as.numeric` helper function and the round function.
+
+```{r}
+justices$deathage <- as.numeric(round(justices$deathage / 365.25))
+
+head(justices$deathage)
+mean(justices$deathage, na.rm=TRUE)
+```
+
+## Review of Indexing in R
+
+    Index Option                            Action                                                                      Example                       
+  Positive Integers     Specifies rows and columns to be extracted based on their order in the data frame.            dat[c(1,2),2]
+  
+  Negative Integers     Extracts all rows and columns except the rows and columns indexed according to the            dat[2,-(3:9)]
+                        absolute value of the integers.    
+                        
+  Blank Spaces          Returns every value in a dimension (all rows or all columns).                                 dat[4,]
+      
+  Names                 If your object has names, you can request columns using names.                                dat[60,c("pat_id")]
+      
+  Dollar Signs          If your object has names, you can request a column as a vector using names.                   dat$pat_id[4:7]                
+
+
+## Exercise 2
+
+Fill in the column titled Code in the table below with the R command you would use to obtain the values listed in the results column. The description is provided to assist you in identifying the location of the results in the data frame justices. The code you provide within a given row of the table below should use the index option noted within that row (for at least one of the two indices) and should yield the result displayed within that row.
+
+
+    Index Option            Code            Result                       Description
+  Positive Integers          (1)        "Walworth, Reuben H."         From the 50th row
+  Negative Integers          (2)        "Gorsuch, Neil McGill"        From the 175th (last) row
+      Names                  (3)        "1843-08-10"                  From the 100th row
+    Dollar Signs             (4)        "Reed, Stanley Forman"        From the 125th row
+
+
+Code (1)
+
+```{r}
+head(justices)
+justices[50,1]
+```
+
+Code (2)
+
+```{r}
+justices[-(1:174),1]
+```
+Code (3)
+
+```{r}
+justices[100, c("birdate")]
+```
+
+Code (4)
+
+```{r}
+justices$name[125]
+```
+
+## Exercise 3
+
+Using any approach you would like, calculate the following descriptive statistics (age refers to age at
+the time of nomination). You may find it helpful to reference the codebook.
+
+Mean and median ages at the time of nomination among:
+
+(1) Nominees who were nominated to Chief Justice
+(2) Nominees who were nominated to Associate Justice
+(3) Nominees who received nominations prior to 1900
+(4) Nominees who received nominations during 1900 or later
+
+We need to first create a variable for age at nomination. We will use the `yrnom` variable and make the assumption that the nomination occurred on July 1st each and every year (this is obviously not true, but will be a close enough approximation for our
+purposes today). This can be accomplished using the following commands:
+
+
+```{r}
+nom_date <- paste("07", "01", justices$yrnom, sep="/")
+justices$nomdate <- as.Date(nom_date, "%m/%d/%Y")
+head(justices)
+View(justices)
+
+justices$nomage <- justices$nomdate - justices$birdate
+justices$nomage <- as.numeric(round((justices$nomdate - justices$birdate)/365.25))
+```
+
+1. Nominees who were nominated to Chief Justice
+
+```{r}
+mean(justices$nomage[justices$posit == 0], na.rm = TRUE)
+median(justices$nomage[justices$posit == 0], na.rm = TRUE)
+
+# OR
+
+mean(justices[justices$posit == 0, "nomage"], na.rm = TRUE)
+median(justices[justices$posit == 0, "nomage"], na.rm = TRUE)
+```
+
+
+2. Nominees who were nominated to Associate Justice
+
+```{r}
+mean(justices$nomage[justices$posit == 1], na.rm = TRUE)
+median(justices$nomage[justices$posit == 1], na.rm = TRUE)
+
+# OR
+
+mean(justices[justices$posit == 1, "nomage"], na.rm = TRUE)
+median(justices[justices$posit == 1, "nomage"], na.rm = TRUE)
+```
+
+3. Nominees who received nominations prior to 1900
+
+```{r}
+mean(justices$nomage[justices$yrnom < 1900], na.rm =T)
+median(justices$nomage[justices$yrnom < 1900], na.rm =T)
+
+# OR
+
+ref_date <- as.Date("01/01/1900", "%m/%d/%Y")
+mean(justices[justices$nomdate < ref_date, "nomage"], na.rm = TRUE)
+median(justices[justices$nomdate < ref_date, "nomage"], na.rm = TRUE)
+
+```
+
+4. Nominees who received nominations during 1900 or later
+
+```{r}
+mean(justices$nomage[justices$yrnom >= 1900], na.rm =T)
+median(justices$nomage[justices$yrnom >= 1900], na.rm =T)
+
+# OR
+
+ref_date <- as.Date("01/01/1900", "%m/%d/%Y")
+mean(justices[justices$nomdate   >= ref_date, "nomage"], na.rm = TRUE)
+median(justices[justices$nomdate >= ref_date, "nomage"], na.rm = TRUE)
+```
+
+## Exercise 4
+
+Using any approach you choose, determine the following (when determining youngest and oldest and
+reporting ages, use age at the time of nomination):
+
+(1) The name and age of the youngest Justice or Chief Justice to ever be successfully
+  appointed
+(2) The name and age of the oldest Justice or Chief Justice to ever be successfully appointed
+(3) How many of the successfully appointed Justices or Chief Justices were born in California
+  (`birthst` equal to 5) and what were their names?
+  
+  
+1. The name and age of the youngest Justice or Chief Justice to ever be successfully appointed
+```{r}
+# finding the youngest age of successfully appointed Justices or Chief Justices
+min_age <- min(justices$nomage[justices$success == 1], na.rm = TRUE)
+
+justices[(justices$success == 1 & justices$nomage %in% min_age), c("name","yrnom","nomage")]
+```
+
+
+2. The name and age of the oldest Justice or Chief Justice to ever be successfully appointed
+```{r}
+# finding the oldest age of successfully appointed Justices or Chief Justices
+max_age <- max(justices$nomage[justices$success == 1], na.rm = TRUE)
+
+justices[(justices$success == 1 & justices$nomage %in% max_age), c("name","yrnom","nomage")]
+```
+
+3. How many of the successfully appointed Justices or Chief Justices were born in California (`birthst` equal to 5) and what were their names?
+
+```{r}
+justices[justices$birthst == 5 & justices$success == 1, c("name")]
+```
+
+
+## Exercise 5
+
+Prior to the 20th century, concerns regarding diversity on the Supreme Court were mainly focused on geographical diversity, ensuring the Supreme Court Justices represented all geographic regions of the country. In the 20th and 21st centuries, greater attention has been placed on gender, ethnicity, religious, and economic indicators of diversity. However, there has been much criticism in recent years claiming that the Supreme Court has not taken large enough steps to improve the diversity of representation.
+
+Using whatever approach you would like, answer the following questions (You will need to reference
+the codebook. You may also find it useful to explore the utility of the prop.table function).
+
+(1) Of the total 175 nominations, what number belonged to individuals who identified as White?
+What percentage does this constitute?
+(2) Who was the first individual nominated who did not identify as White? In what year did this occur?
+(3) Of the total 175 nominations, what number belonged to female nominees? What percentage does this constitute?
+(4) Who was the first female nominated? In what year did this occur?
+(5) What percentage of nominees had family economic status in the 'Lower' or 'Lower-middle' categories?
+
+(1)
+```{r}
+table(justices$race)
+prop.table(table(justices$race))
+```
+
+(2)
+```{r}
+justices[justices$race != 0, c("name", "yrnom")][1,]
+
+# We use justices[justices$race != 0, c("name","yrnom")] to find the names and
+# the year of nomination for all individuals nominated who didn't identify as White
+
+# We add [1,] to get the first observation (to get the first individual)
+```
+
+
+(3)
+```{r}
+table(justices$gender)
+prop.table(table(justices$gender))
+```
+
+
+(4)
+```{r}
+justices[justices$gender != 0, c("name","yrnom")][1,]
+justices[justices$gender == 1, c("name","yrnom")][1,]
+```
+
+(5)
+```{r}
+table(justices$famses)
+
+sum(justices$famses == 1 | justices$famses == 2)/dim(justices)[1]
+
+# Use `|` as "OR" operator
+# We need to sum up justices$famses == 1 and justices$famses == 2 to create a category of
+# family economic status in the 'Lower' or 'Lower-middle' categories
+```
+
+## Exercise 6
+
+Determine which birth state or states have produced the most Supreme Court nominees in our data set? How many nominees does this entail? (Hint: you may find it helpful to write the results produced by the table function out to a vector from which you can find the maximum count)
+
+```{r}
+sts <- table(justices$birthst)
+max_idx <- which.max(sts)
+sts[max_idx]
+# New York
+```
+

@@ -1,0 +1,496 @@
+---
+title: "203A_Lab8"
+# author: "Yenlin Lai (inherited from past TAs)"
+# date: "11/14/2022"
+output: 
+  html_document:
+    theme: flatly
+    highlight: tango
+    df_print: paged
+---
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Lab 8 : Creating Figures in R
+
+In this lab, you will practice creating a variety of basic plots in R. You will learn how to customize these plots and to make them more visually appealing. 
+
+## The `haven` Package
+
+In today’s lab, we will be using the `drug_overdoses.sas7bdat` data set with contains the provisional death overdose death counts reported as part of the Vital Statistics Rapid Release (VSRR) by the CDC National Center for Health Statistics. Statistics are reported by state for 17 states and Washington DC.
+
+While we could export the data set from SAS to a csv file and then read the data in to R using a command such as read.csv, there is an easier way. You can simply download the `haven` package to handle SAS files directly from R.
+
+You can then read the data in to R following the same approach as used with the read.table family of functions.
+
+```{r}
+library("haven")
+ods <- read_sas("drug_overdoses.sas7bdat")
+```
+
+Each record in the ods data set is unique with respect to STATE, YEAR, and MONTH and contains the number of deaths in that given state, year, and month overall and deaths that can be attributed to a variety of different drugs. Here are the drug death variables:
+
+    -NUMBER_DEATHS
+    -NUMBER_DRUG_OVERDOSE_DEATHS
+    -NUMBER_COCAINE_DEATHS
+    -NUMBER_HEROIN_DEATHS
+    -NUMBER_METHADONE_DEATHS
+    -NUMBER_NATURAL_OPIOD_DEATHS
+    -NUMBER_OPIOD_DEATHS
+    -NUMBER_PSYCHOSTIMULANT_DEATHS
+    -NUMBER_SYNTHETIC_OPIOD_DEATHS
+
+The `NUMBER_DEATHS` variable contains all-cause mortality counts and is included in this data set to be used in evaluating relative changes in overdose death counts over time or between locations, while controlling for any fluctuations in all-cause mortality that may occur across time or region.
+
+```{r}
+head(ods)
+```
+
+## The `plot` Function
+
+The `plot` function is used to create basic figures in base R. There are more advanced plotting packages that we may discuss later in this course, but the `plot` function can be easily used to create a variety of widely-used figure formats using relatively straightforward commands and without requiring the download of additional packages.
+
+Using the `ods` data set (drug overdoses), let’s start by creating the simplest plot:
+
+```{r}
+plot(ods$YEAR)
+```
+
+If you provide the plot function with a single vector as an argument, it plots the values contained in that vector on the y-axis and the index (location) within the vector on the x-axis. To see this, we'll sort our data set according to the variable `YEAR` and replot the vector containing this variable.
+
+```{r}
+ods <- ods[order(ods$YEAR),]
+plot(ods$YEAR)
+```
+
+We see that the `ods` data set contains records for years 2015 through 2018, with fewest records in 2018.
+
+Since we will be interested in plotting trends over time, let's use what we have learned previously to create a `DATA_DATE` variable by combining information from the YEAR and MONTH variables.
+
+```{r}
+ods$DATA_DATE <- as.Date(paste(ods$YEAR, ods$MONTH, "01", sep = "/"), 
+                         format = '%Y/%B/%d')
+```
+
+Its more common to provide two vectors as the first two arguments of the `plot` function, corresponding to the two-dimensional plotting of data. In this instance, the first vector provides values to be plotted along the x-axis and the second argument provides values to be plotted along the y-axis.
+
+Let's attempt to plot the Number of Drug Overdose Deaths per month in New York from 2015-2018. We will first create a data set containing *only the death statistics for the state of New York*.
+
+```{r}
+ny <- ods[ods$STATE == "NY",]
+ny <- ny[order(ny$DATA_DATE),]
+```
+
+We can then call our plot function with two arguments:
+
+```{r}
+plot(ny$DATA_DATE, ny$NUMBER_DRUG_OVERDOSE_DEATHS)
+```
+
+## Exercise 1
+
+View question on file uploaded to BruinLearn.
+
+```{r}
+dc <- ods[ods$STATE == "DC",]
+
+dc <- dc[order(dc$DATA_DATE),]
+
+plot(dc$DATA_DATE, dc$NUMBER_NATURAL_OPIOD_DEATHS, 
+     type = "o",
+     main = "Natural and Synthetic Opioid Deaths in Washington DC\n(2015-2018)", 
+     xlab = "Year", 
+     ylab = "Number of Deaths",
+     col  = "black",
+     ylim = c(0, 300))
+
+
+lines(dc$DATA_DATE, dc$NUMBER_SYNTHETIC_OPIOD_DEATHS, type="o", lty='dotted', col="red")
+
+legend(as.Date("03/01/2015", format="%m/%d/%Y"), 300, 
+       legend = c("Natural Opiods","Synthetic Opiods"),
+       col=c("black","red"), 
+       lty=c(1,3))
+```
+
+
+## Plotting a Continuous and a Categorical Variable
+
+Instead of plotting two continuous variables, we are often times interested in plotting a continuous variable and a categorical variable. For instance, imagine we would like to plot the average monthly overdose deaths by state for states in New England. We could start by creating a table containing this information.
+
+```{r}
+neweng <- droplevels(ods[ods$STATE %in% c('CT','ME','VT','NH','MA','RI'),])
+
+nodne <- tapply(neweng$NUMBER_DRUG_OVERDOSE_DEATHS,
+                neweng$STATE,
+                mean, na.rm=TRUE)
+
+nodne
+
+plot(nodne)
+```
+Although this does depict the information we are interested in, it is not very interpretable. 
+To improve presentation, we will take a different approach. 
+
+Let’s start with as simple a plot as possible and then
+add features such as axes and titles one at a time.
+
+Plot the data in `nodne` but exclude all axes and annotations.
+
+```{r}
+plot(nodne,
+     type = "o",
+     pch = 16,
+     axes = FALSE,
+     ann = FALSE)
+
+#pch= indicates plot symbol
+```
+
+Next, add the x- and y-axes (1 refers to the x-axis and 2 refers to the y-axis)
+
+```{r}
+plot(nodne,
+     type = "o",
+     pch = 16,
+     axes = FALSE,
+     ann = FALSE)
+
+axis(1, at=1:5, lab = names(nodne))
+axis(2)
+```
+
+Add a box around the entire plotting region, a main title, and x- and y-axis labels
+
+```{r}
+plot(nodne,
+     type = "o",
+     pch = 16,
+     axes = FALSE,
+     ann = FALSE)
+axis(1, at=1:5, lab = names(nodne))
+axis(2)
+box()
+
+title(main = "Average Monthly Count of Overdose Deaths by State", 
+      col.lab = "black")
+title(ylab = "Average Monthly Count of Overdose Deaths", 
+      col.lab = "darkturquoise")
+title(xlab = "State", 
+      col.lab = "forestgreen")
+```
+
+The result is a much more interpretable plot. The advantage of this piecewise approach to plotting is that you have more flexibility in customizing the various components (axes, titles) when they are added in functions external to the plot function.
+
+## Exercise 2
+
+View question on file uploaded to BruinLearn.
+
+```{r}
+neweng <- droplevels(ods[ods$STATE %in% c('CT','ME','VT','NH','MA','RI'),])
+
+neweng$DEATH_PROP <- neweng$NUMBER_DRUG_OVERDOSE_DEATHS/neweng$NUMBER_DEATHS 
+  
+proptab <- tapply(neweng$DEATH_PROP,neweng$STATE,median)
+proptab <- proptab[c(5,3,2,1,4)]
+
+plot(proptab, 
+     type = "p",
+     pch = 18,
+     cex = 2,
+     col = "red",
+     ylim = c(0,0.05),
+     axes = FALSE,
+     ann = FALSE)
+axis(1, at=1:5, lab = names(proptab))
+axis(2)
+box()
+title (main = "Median Overdose Death Proportion by State\nNew England", col.lab = "black")
+title (ylab = "Median Monthly Proportion of Overdose Deaths", col.lab = "blue")
+title (xlab = "State", col.lab = "blue")
+```
+
+## The `barplot` Function
+
+Another common approach to plotting a continuous variable and a categorical variable is through use of a horizontal or vertical bar plot. 
+
+The barplot function accepts many of the same arguments as the plot function.
+
+```{r}
+barplot(nodne,
+        main="Average Monthly Count of Overdose Deaths by State\nNew England",
+        xlab="State",
+        ylab="Average Monthly Count of Overdose Deaths",
+        col = "forestgreen",
+        ylim = c(0,1000),
+        width = 0.4,
+        space = 0.4,
+        xlim = c(0,3))
+box()
+```
+
+We included several plot arguments that functioned identical to the same arguments when used in the plot function. New arguments include width and space, which are used to control bar width and spacing relative to the x-axis (limits must be specified). Converting the vertical bar plot above to a horizontal one is easy. Simply include an argument `horiz = TRUE`. You will also want to switch the x and y arguments.
+
+```{r}
+barplot(nodne,
+        main="Average Monthly Count of Overdose Deaths by State\nNew England",
+        ylab="State",
+        xlab="Average Monthly Count of Overdose Deaths",
+        col = "forestgreen",
+        xlim = c(0,1000),
+        width = 0.4,
+        space = 0.4,
+        ylim = c(0,3),
+        horiz = TRUE)
+box()
+```
+
+## Exercise 3
+
+Question has been uploaded to BruinLearn, but is also posted here because this one doesn't have a picture.
+
+Choose one of the following continuous variables
+    -NUMBER_COCAINE_DEATHS
+    -NUMBER_HEROIN_DEATHS
+    -NUMBER_PSYCHOSTIMULANT_DEATHS
+    
+and create a new variable consisting of the proportion these deaths constitute from the overall number of deaths within a state and month (divide by `NUMBER_DEATHS`). 
+
+Then create a horizontal bar chart depicting the mean of this newly created variable among individuals in 
+
+  (1) Washington DC (DC), 
+  (2) Maryland (MD), and 
+  (3) Virginia (VA). 
+
+Label the bar plot and both axes appropriately.
+
+```{r}
+ex3 <- droplevels(ods[ods$STATE %in% c('DC','MD','VA'),])
+
+# Cocaine Deaths
+
+ex3$DEATH_PROP_COCAINE <- ex3$NUMBER_COCAINE_DEATHS/ex3$NUMBER_DEATHS
+coc.tab <- tapply(ex3$DEATH_PROP_COCAINE,ex3$STATE,mean)
+
+barplot(coc.tab, 
+        main="Mean Proportion Cocaine Deaths by State", 
+        ylab="State",  
+        xlab="Mean Proportion Cocaine Deaths",
+        col = "forestgreen",
+        ylim = c(0,2),
+        width = 0.4,
+        space = 0.4,
+        xlim = c(0,0.015),
+        horiz = TRUE)
+box()
+```
+
+```{r}
+# Heroin Deaths
+
+ex3$DEATH_PROP_HEROIN <- ex3$NUMBER_HEROIN_DEATHS/ex3$NUMBER_DEATHS
+her.tab <- tapply(ex3$DEATH_PROP_HEROIN,ex3$STATE,mean)
+
+barplot(her.tab, 
+        main="Mean Proportion Heroin Deaths by State", 
+        ylab="State",  
+        xlab="Mean Proportion Heroin Deaths",
+        col = "forestgreen",
+        ylim = c(0,2),
+        width = 0.4,
+        space = 0.4,
+        xlim = c(0,0.02),
+        horiz = TRUE)
+box()
+```
+
+```{r}
+# Psychostimulant Deaths
+
+ex3$DEATH_PROP_PSYCHOSTIMULANT <- ex3$NUMBER_PSYCHOSTIMULANT_DEATHS/ex3$NUMBER_DEATHS
+psy.tab <- tapply(ex3$DEATH_PROP_PSYCHOSTIMULANT,ex3$STATE,mean)
+
+barplot(psy.tab, 
+        main="Mean Proportion Psychostimulant Deaths by State", 
+        ylab="State",  
+        xlab="Mean Proportion Psychostimulant Deaths",
+        col = "forestgreen",
+        ylim = c(0,2),
+        width = 0.4,
+        space = 0.4,
+        xlim = c(0,0.0012),
+        horiz = TRUE)
+box()
+```
+
+In some instances we are interested in displaying values or statistics from a continuous variable by more than one categorical variables. 
+
+For instance, what if we were interested in mean proportion of methadone overdose deaths in 2015, 2016 and 2017 in states in New England versus states in the DC Area (Washington DC, Virgina, and Maryland). 
+
+The barplot function can accommodate this extra layer of information by creating something known as a grouped barplot.
+
+In order to use this functionality, we need to first calculate the desired means and then place them into a matrix that can be provided to the barplot function. 
+
+The matrix should contain the values to be plotted and should be formatted in a very specific way in order that the grouping and adjacency of bars is as desired.
+
+First, let’s create a data set containing mean proportion of methadone overdose deaths by Year and state location (New England vs. DC Area):
+
+```{r}
+library(dplyr)
+
+nd <- ods %>%
+  mutate(
+    LOCATION = 1 * (STATE %in% c('CT', 'ME', 'VT', 'NH', 'MA', 'RI')) +
+      2 * (STATE %in% c('DC', 'VA', 'MD')),
+    DEATH_PROP_METHADONE = NUMBER_METHADONE_DEATHS / NUMBER_DEATHS
+  ) %>%
+  filter(YEAR %in% c(2015, 2016, 2017), LOCATION %in% c(1, 2)) %>%
+  group_by(LOCATION, YEAR) %>%
+  summarize(AVGMETH = mean(DEATH_PROP_METHADONE))
+
+nd
+```
+
+Next, let’s convert this list object to a matrix.
+
+```{r}
+md <- matrix(as.matrix(nd[,3]),nrow = 3,ncol = 2, byrow = FALSE)
+colnames(md) <- c("New England","DC Area")
+row.names(md) <- c("2015","2016","2017")
+md
+```
+
+Using this matrix, we can now create our bar plot.
+
+```{r}
+barplot(md,
+        beside = TRUE,
+        main = "Mean Proportion Methadone Overdose Deaths\nby Location and Year",
+        xlab = "Location",
+        ylab = "Mean Proportion Methadone Overdose Deaths",
+        col = c("blue","forestgreen","violet"),
+        ylim = c(0,0.004))
+box()
+```
+
+It is also important with grouped bar plots such as these to include a legend so that it is apparent what the different color bars represent.
+
+```{r}
+barplot(md,
+        beside = TRUE,
+        main = "Mean Monthly Proportion Methodone Overdose Deaths\nby Location and Year",
+        xlab = "Location",
+        ylab = "Mean Monthly Proportion Methodone Overdose Deaths",
+        col = c("blue","forestgreen","violet"),
+        ylim = c(0,0.004))
+box()
+legend("topleft", legend=c("2015","2016","2017"),
+       bty="n",
+       title = c("Year"),
+       fill=c("blue","forestgreen","violet"))
+```
+
+Notice that in using the legend command above, we did not specify the x- and y-coordinates as done previously. 
+
+R also accepts keywords which describe the general location for a legend to be placed. 
+
+Acceptable key words include bottomright, bottom, bottomleft, left, topleft, top, topright, right and center. 
+
+The argument `bty = “n”` instructs R not to draw a box around the legend.
+
+## Exercise 4
+
+View question on PDF uploaded to BruinLearn.
+
+```{r}
+north <- c('CT', 'DC', 'MD', 'ME', 'NH', 'NY', 'OR', 'RI', 'VT', 'WA')
+south <- c('NC', 'NM', 'NV', 'OK', 'SC', 'UT', 'VA', 'WV')
+
+fall   <- c("September", "October", "November")
+spring <- c("March", "April", "May")
+winter <- c("December", "January", "February")
+summer <- c("June", "July", "August")
+
+gd <- ods %>%
+  mutate(
+    LOCATION = 1 * (STATE %in% north) + 2 * (STATE %in% south),
+    SEASON = 1 * (MONTH %in% spring) + 2 * (MONTH %in% summer) + 3 *
+      (MONTH %in% fall) + 4 * (MONTH %in% winter),
+    DEATH_PROP = NUMBER_DRUG_OVERDOSE_DEATHS / NUMBER_DEATHS
+  ) %>%
+  group_by(LOCATION, SEASON) %>%
+  summarize(AVGDRUG = mean(DEATH_PROP))
+
+gd
+```
+
+
+```{r}
+md <- matrix(as.matrix(gd[,3]),nrow = 2,ncol = 4, byrow = TRUE)
+
+row.names(md) <- c("Northern States","Southern States")
+colnames(md)  <- c("Spring","Summer","Fall","Winter")
+
+md
+
+barplot(md,
+        beside = TRUE,
+        main = "Mean Proportion Drug Overdose Deaths\nby Region and Season",
+        xlab = "Season",
+        ylab = "Mean Proportion Drug Overdose Deaths",
+        col = c("blue","yellow"), 
+        xpd=FALSE,
+        ylim = c(0.02,0.03))
+box()
+
+legend("topleft", c("Northern States","Southern States"), 
+       bty="n", 
+       title = "Region",
+       fill=c("blue","yellow"))
+```
+## Exercise 5
+
+```{r}
+c1 <- ods %>%
+      filter(YEAR %in% c(2015,2016,2017), STATE %in% c('NC')) %>%
+      group_by(STATE,YEAR) %>%
+      summarize(SUMOP = sum(NUMBER_NATURAL_OPIOD_DEATHS))
+
+c2 <- ods %>%
+      filter(YEAR %in% c(2015,2016,2017), STATE %in% c('NC')) %>%
+      group_by(STATE,YEAR) %>%
+      summarize(SUMOP = sum(NUMBER_SYNTHETIC_OPIOD_DEATHS))
+
+matrix(c(as.matrix(c1[,3]),as.matrix(c2[,3])),nrow=2,ncol=3,byrow=TRUE)
+
+dd <- matrix(c(as.matrix(c1[,3]),as.matrix(c2[,3])),nrow=2,ncol=3,byrow=TRUE)
+```
+
+
+```{r}
+row.names(dd) <- c("Natural","Synthetic")
+colnames(dd)  <- c("2015","2016","2017")
+dd
+```
+
+
+```{r}
+barplot(dd,
+        main = "Count of Opioid Overdose Deaths by Year and Opiod Type\nNorth Carolina",
+        xlab = "Year",
+        ylab = "Count of Opioid Overdose Deaths",
+        col = c("blue","grey"),
+        ylim = c(0,20000),
+        xlim = c(0,2),
+        width = 0.4,
+        space = 0.5)
+box()
+legend("topleft", c("Natural","Synthetic"), 
+       bty="n", 
+       title = "Opiod Type",
+       fill=c("blue","grey"))
+```
+
+
+

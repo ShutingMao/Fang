@@ -1,0 +1,916 @@
+---
+title: "Week 7 of Biostat 203A Class"
+author: "GraceHyunKim"
+date: "10/31/2022"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+# 7. R: Exploratory Data Analysis & Data Visualization 
+## 7.1 R Summarizing Data
+
+In today's lecture we will be experimenting with different methods for summarizing and describing our data. This will include an introduction to the apply family of functions and tools housed within a powerful R package known as dplyr.
+
+We will begin by introducing a new data set.
+
+Wikipedia describes Airbnb using the following:
+Airbnb operates an online marketplace and hospitality service which is accessible via its websites and mobile apps. Members can use the service to arrange or offer lodging, primarily homestays, or tourism experiences. The company does not own any of the real estate listings, nor does it host events; as a broker, it receives commissions from every booking.
+The following variables are included:
+
+.	room_id: A unique number identifying an Airbnb listing. The listing has a URL on the Airbnb web site of http://airbnb.com/rooms/room_id (http://airbnb.com/rooms/room_id)
+.	host_id: A unique number identifying an Airbnb host. The host's page has a URL on the Airbnb web site of http://airbnb.com/users/show/host_id (http://airbnb.com/users/show/host_id)
+.	room_type: One of "Entire home/apt", "Private room", or "Shared room"
+.	neighborhood: A sub-region of the city or search area for which the survey is carried out.
+.	reviews: The number of reviews that a listing has received. Airbnb has said that 70% of visits end up with a review.
+.	overall_satisfaction: The average rating (ranges from 0 to 5) that the listing has received from those visitors who left a review. Note: this variable is set to 0 if less than 3 reviews have been submitted for a given listing.
+.	accommodates: The number of guests a listing can accommodate.
+.	bedrooms: The number of bedrooms a listing offers.
+.	price: The price (in $US) for a night stay.
+
+### Summary
+A fantastic first step when summarizing your data is, as the name suggests, the summary function. You can apply the summary function to a data frame or specific variables within a data frame.
+
+```{r}
+#setwd("C:/Users/gracekim/Documents/R/Biostat203A/Week7/")
+setwd("C:/Users/hyung/OneDrive/Desktop/Biostat203A/Week7/")
+
+
+airb <- read.csv("airbnb_los_angeles_2017_03_10.csv", sep = ",", header
+                 = TRUE, stringsAsFactors = FALSE)
+head(airb)
+
+#airb$overall_satisfaction[airb$reviews < 3] <- NA
+head(airb[,c("reviews","overall_satisfaction")],10)
+
+summary(airb)
+
+#When applying the summary function to a character variable, you may want to include the as.factor() function.
+
+summary(as.factor(airb$room_type))
+
+
+```
+
+### Frequencies and Percentages
+
+table
+The table command can be used to obtain one-way, two-way or multi-way frequencies. For two-way tables, the first argument corresponds to rows and the second argument corresponds to columns.
+
+
+```{r}
+
+
+table(airb$room_type,round(airb$overall_satisfaction))
+#table(airb$room_type,round(airb$overall_satisfaction),airb$bedrooms)
+
+type.sat <- table(airb$room_type,round(airb$overall_satisfaction))
+type.sat
+class(type.sat)
+```
+#### prop.table
+The table function is useful for generating frequencies but we are also often interested in column, row, and overall percentages corresponding to the frequencies produced.
+For this we can use the prop.table function which generates proportions which can be converted to percentages:
+
+(x,margin = )
+
+
+.	First argument (x) must be a table
+.	Second argument (margin) is optional and indicates the index over which to generate the proportion
+
+1 indicates row proportions
+2 indicates column proportions
+Blank indicates overall proportions
+
+```{r}
+round(prop.table(type.sat),3) #overall
+ 
+round(prop.table(type.sat,1),3) #row
+
+round(prop.table(type.sat,2),3) #column
+
+```
+## The Apply Family of Functions
+The Apply family consists of many functions including apply, lapply, sapply, mapply, and tapply. The family of Apply functions are used to manipulate slices of data from matrices, arrays, lists and data frames in a repetitive way. These functions are designed to avoid explicit use of loops, which can be slow in R. They act on an input list, matrix or array, and apply a named function with one or several optional arguments.
+
+### An apply named function could be:
+.	An aggregating function, such as the mean or sum functions (that return a number or scalar)
+.	A transforming or sub-setting function
+.	Other functions which return more complex structures like lists, vectors, matrices or arrays
+
+### apply
+
+Returns a vector, array, or list of values obtained by applying a function to the rows or columns of a data frame or matrix
+
+```{r}
+x <- matrix(rnorm(30), nrow=5, ncol=6)
+x
+
+apply(x,2 ,sum)
+apply(x, 1 ,sum)
+```
+```{r}
+apply(x,1 ,mean)
+apply(x,2 ,max)
+apply(x,1 ,min)
+apply(x,2 ,min)
+apply(airb[,5:9],2,mean, na.rm=TRUE)
+```
+### lapply
+
+Returns a list of values obtained by applying a function to *the elements of a list*, vector or data frame
+lapply(x, sum)
+
+.	First argument (x) is a list, vector, or data frame
+.	Second argument (sum) is function (may be user-defined)
+
+
+
+```{r}
+
+
+A <- matrix(1:9, 3,3)
+B <- matrix(4:15, 4,3)
+C <- matrix(8:10, 3,2)
+A
+B
+C
+MyList <- list(A,B,C)
+MyList
+```
+
+```{r}
+lapply(MyList,sd)
+lapply(MyList,min)
+
+
+lapply(airb[,7:8],sum)
+```
+
+### sapply: vector
+Returns a vector obtained by applying a function to the elements of a list, vector or data frame
+sapply(x, sum)
+
+.	First argument (x) is a list, vector, or data frame
+.	Second argument (sum) is function (may be user-defined)
+sapply(random,nchar)
+For example,
+
+```{r}
+random <- c("Hello","Biostat","203A")
+
+
+sapply(MyList, mean)
+sapply(MyList, min)
+lapply(MyList, min)
+sapply(airb$neighborhood[1:10],nchar)
+lapply(airb$neighborhood[1:10], nchar)
+```
+
+### mapply
+Returns a vector, matrix or list obtained by applying a function to the elements of sets of lists, vectors or data frames. mapply is considered the *multivariate version of sapply*. mapply applies functions in an element-wise fashion.
+
+mapply(sum,x1,...,x4)
+
+First argument (sum) is a function (may be user-defined)
+Second, third, fourth, etc. arguments (x1,. . .,x4, etc.) are lists, vectors, or data frames
+
+For example,
+
+```{r}
+rep(3,4)
+mapply(rep, 1:4, 1:4)
+
+mapply(sum,airb[1:10,8],airb[1:10,7])
+mapply(min,airb[1:10,8],airb[1:10,7])
+
+```
+
+
+### tapply
+Returns an array obtained by applying a function to subsets of a vector when those subsets are defined by another vector. This is a very useful approach for calculating *group-specific* statistics.
+
+tapply(v1, v2, sum)
+.	First argument (v1) is a vector to which the function will be applied
+.	Second argument (v2) is a vector by which we want to apply the function
+.	Third argument (sum) is function (may be user-defined)
+
+For example, the following code can be used to calculate the average overall satisfaction by room type (entire home, private room, shared room) in the Airbnb data set (NA remove: na.rm):
+
+```{r}
+tapply(airb$overall_satisfaction, airb$room_type, mean, na.rm=TRUE)
+
+tapply(airb$overall_satisfaction,list(airb$room_type,airb$bedrooms),mean
+       , na.rm=T)
+
+```
+
+# The dplyr Package
+The dplyr package is extremely powerful and useful for both data manipulation and summarization. We will review 5 main commands available in the dplyr package.
+
+
+1. filter - used for *filtering a data frame* based on *a condition*
+2. select - used for *selecting columns of interest* from a data frame
+3. arrange - used for arranging data set values in *ascending or descending order*
+4. mutate - used for *creating new variables from existing ones*
+5. summarize - used for performing analysis (often with group_by specified)
+
+Let's install and load the dplyr package.
+```{r}
+install.packages("Rtools")
+#library("Rtools")
+install.packages("C:/Users/hyung/AppData/Local/R/win-library/4.2/dplyr")
+library("dplyr")
+```
+
+
+
+
+
+## filter
+### filter(data,cond1,cond2,...)
+.	First argument (data) is a typically a data frame
+.	Second argument (cond1) is a logical test that evaluates to one value of TRUE or FALSE
+.	Third argument (and any additional arguments) are additional conditions what evaluate to TRUE or
+.	FALSE (the comma separating arguments serves in place of an & sign)
+
+For example, the following code can be used to create a new data frame called dt16 containing only those listings which are located in downtown and accommodate at least 16 people.
+
+```{r}
+dt16 <- filter(airb, neighborhood == "Downtown", accommodates > 15)
+head(dt16)
+```
+
+## select
+###select(data,co11,col2,...)
+.	First argument (data) is a typically a data frame
+.	Second, third, etc. arguments (col1, col2, etc.) are columns to be selected from the data frame
+For example, the following code can be used to create a new data frame called some.cols containing only the neighborhood and price variables.
+
+```{r}
+some.cols <- select(airb,neighborhood,price)
+head(some.cols)
+
+some.cols <- select(airb,-room_id,-host_id,-room_type,-reviews,-overall_satisfaction,-accommodates,-bedrooms)
+head(some.cols,8)
+
+#You can also index sets of columns using a colon:
+oth.cols <- select(airb,room_id:reviews)
+head(oth.cols)
+```
+
+## arrange
+###arrange (data,co11,col2,...)
+.	First argument (data) is typically a data frame
+.	Second, third, etc. arguments (col1, col2, etc.) are columns to be sorted in ascending order
+For example, the following code can be used to create a new data frame which is sorted by neighborhood such that Adams-Normandie listings appear first.
+
+
+```{r}
+arr.nbh <- arrange(airb,neighborhood, room_id)
+head(arr.nbh)
+
+```
+The desc() function can be applied within the arrange function to reverse this order such that Woodland Hills listings appear first.
+
+```{r}
+arr.nbh <- arrange(airb,desc(neighborhood), room_id)
+head(arr.nbh)
+```
+
+## mutate
+### mutate (data,newvar = expression)
+.	First argument (data) is a typically a data frame
+.	Second argument (newvar = expression) is an assignment operation which creates a new variable by assigning the expression value to newvar.
+
+For example, the following code creates a new variable called perperson which contains the price per person assuming full capacity (price being split between the number listed under accommodates).
+
+
+```{r}
+newdata <- mutate(airb,perperson = price/accommodates)
+head(newdata[,c(7,9:10)])
+```
+
+
+## summarize
+### summarize (data,newvar = summary expression)
+.	First argument (data) is a typically a data frame
+.	Second argument (newvar = summary expression) is an assignment operation which creates a new variable by calculating one or more statistics based on the summary expression.
+For example, the following code produces the mean value of accommodates across the entire data set.
+
+```{r}
+summarize(airb,avg.accom =mean(accommodates,na.rm=T))
+
+fd<-filter(airb, neighborhood == "Downtown", accommodates > 15)
+summarize(fd, nid= n())
+```
+A major strength of the package dplyr is the ability to group the data by a variable or variables and then operate on the data by group. The code group_by(data,var)
+generates a version of data grouped by var. This object can then be provided to dplyr functions that will automatically execute the command by group.
+
+For example, we can easily produce mean count of reviews by room type by inserting group_by(airb, room_type) in the data argument.
+
+```{r}
+summarize(group_by(airb, room_type),mean_reviews = mean(reviews, na.rm =TRUE))
+```
+
+# Piping Data
+Pipes take the output from one function and feed it to the first argument of the next function. 
+Apply function1 then apply function2
+function1 %>% function2
+Piping data is extremely useful when working with the various dplyr functions. We first need to install and load the magrittr package.
+
+```{r}
+#install.packages("magrittr")
+library("magrittr")
+```
+Here is a very basic example using a pipe:
+```{r}
+best.deal <- airb %>%
+        mutate(price_per_bedroom = price/bedrooms, price_per_accomm = price/accommodates) %>%
+        arrange(price_per_accomm) %>%
+        filter(room_type == "Entire home/apt", bedrooms != 0) %>%
+        select(room_id, neighborhood, price_per_bedroom,price_per_accomm,bedrooms,accommodates,price)
+
+best.deal
+
+```
+
+## %>% piping operator: Apply function1 then apply function2
+## %>% 
+
+```{r}
+dt16p <- airb %>%
+          filter(neighborhood == "Downtown", accommodates > 15) %>%
+         select(room_id:reviews)
+head(dt16p)
+```
+```{r}
+dt16p <- airb %>% 
+  filter(neighborhood == "Downtown", accommodates > 15) %>% 
+  select(room_id:reviews)
+
+head(dt16p)
+```
+```{r}
+#install.packages("Matrix")
+#install.packages("dplyr")
+#install.packages("magrittr")
+#install.packages("Rtools")
+library("dplyr")
+library("Matrix")
+library("magrittr")
+#library("Rtools")
+```
+
+```{r}
+
+#install.packages("magrittr")
+library("magrittr")
+
+```
+#mutate(airb,perperson = price/accommodates)
+
+```{r}
+dt16pm <- airb %>% 
+  filter(neighborhood == "Downtown", accommodates > 15)%>% 
+  mutate(perperson=price/accommodates) %>% 
+  select(room_id:reviews, perperson)
+
+head(dt16pm)
+```
+```{r}
+summarize(airb,avg.accom = mean(accommodates,na.rm=T))
+```
+
+#group_by(airb, room_type) in the data argument.
+```{r}
+summarise(group_by(airb, room_type),mean_reviews = mean(reviews, na.rm =TRUE))
+
+sum_review <- airb %>% group_by(room_type) %>% 
+            summarize(mean_reviews = mean(reviews), n=n())
+
+sum_review
+
+sum_review2 <- airb %>% group_by(room_type, bedrooms) %>% 
+  summarise(mean_reviews = mean(reviews), n=n()) 
+sum_review2
+```
+
+# hierarchcy of information 
+
+head(airb)
+```{r}
+sum_review <- airb %>% group_by(room_type, bedrooms) %>% 
+  summarize(mean_reviews = mean(reviews), n=n()) 
+
+sum_review
+```
+
+###Part2
+
+# 7.2 R Loops, Functions, and Environments 
+
+
+## For Loops
+Looping is used to complete a multi-step process by organizing sequences of actions/commands and by grouping the parts that need to be repeated.
+All modern programming languages provide special commands that allow for the repetition of instructions or blocks of instructions, so you may already be familiar with loops in one form another.
+*for* loops consist of blocks of code that execute a prescribed number of times, as controlled by a counter or an index, incremented at each iteration cycle.
+*for* loops often provide an alternative to copying and pasting a lot of repetitive code.
+
+
+Do this for every value of that
+for (value in that){
+this
+}
+
+The *that* object should be a set of objects (often a vector of numbers or character strings). The *for* loop will run the code that appears between the braces once for each member of that. For example,
+
+for(*value* in c("My", "first", "for", "loop")) {
+print ("one run")
+}
+
+The above loop is not very useful. A (possibly) more useful for loop is the following which takes advantage of the values of that that are changing from one iteration to the next.
+
+for(value in c("My", "second", "for", "loop")) {
+print (value)
+}
+
+As you can see, the *value* symbol in a *for* loop acts like an argument in a function. The *for* loops above created an object called *value* and assigned it a new value on each run of the loop.
+To save output from a *for* loop, you must write the loop so that it saves its own output as it runs. You can do this by creating an empty vector or list before you run the for loop. Then use the *for* loop to fill up the vector or list. When the loop is finished you’ll be able to access the vector or list, which will contain all your results.
+
+
+#for (value in that){
+#  this
+#}
+
+```{r}
+for(value in c("My", "first", "for", "loop")) {
+  print ("one run")
+}
+```
+The above loop is not very useful. A (possibly) more useful for loop is the following which takes advantage of the values of that that are changing from one iteration to the next.
+
+```{r}
+for(value in c("My", "second", "for", "loop")) {
+  print (value)
+}
+```
+As you can see, the *value* symbol in a *for* loop acts like an argument in a function. The *for* loops above created an object called value and assigned it a new value on each run of the loop.
+To save output from a *for* loop, you must write the loop so that it saves its own output as it runs. You can do this by creating an empty vector or list before you run the for loop. Then use the for loop to fill up the vector or list. When the loop is finished you’ll be able to access the vector or list, which will contain all your results.
+
+```{r}
+words <- c("My", "third", "for", "loop")
+chars <- vector(length = 4)
+for (i in 1:4) {
+  chars[i] <- words[i]
+}
+chars
+```
+To practice constructing a for loop, lets create a vector of random normal values and then square each of the first 10 elements.
+```{r}
+nrm <- rnorm(30)
+print("This loop calculates the square of the first 10 elements of vector nrm")
+nrm.sq <- 0
+for(i in 1:10) {
+  nrm.sq[i] <- nrm[i]*nrm[i]
+  print(nrm.sq[i])
+}
+print(i)
+```
+Let's return to our Airbnb data set to practice our skills with writing for loops:
+
+```{r}
+airb <- read.csv("airbnb_los_angeles_2017_03_10.csv", sep = ",", header = TRUE, stringsAsFactors = FALSE)
+head(airb)
+```
+#1.	Create an empty matrix with 10 rows and 2 columns called perBedrooms
+#2.	Write a for loop that loops through each integer from 1 to 10
+
+```{r}
+perBedrooms <- matrix(NA, nrow=10, ncol=2)
+perBedrooms
+for(N in 1:10) {
+  print(N)
+}
+```
+
+#3.	Within the for loop, calculate the mean price for listings with N bedrooms 
+#and assign this value to an element in the Nth 
+#row and 1st column of the matrix perBedrooms (do this for N ranging from 1 to 10)
+```{r}
+for(N in 1:10) {
+  perBedrooms[N,] <- c(N,mean(airb$price[airb$bedrooms == N], na.rm = T
+  ))
+}
+perBedrooms
+```
+
+#4. 	Within the for loop, calculate the proportion of listings 
+#with N bedrooms that accommodate more than 5 people
+#and assign this value to an element in the Nth row and 2nd column of the matrix perBedrooms 
+#(do this for N ranging from 1 to 10)
+
+```{r}
+for(N in 1:10) {
+  perBedrooms[N,1] <- N
+  perBedrooms[N,2] <- sum(airb$accommodates[airb$bedrooms == N] > 5)/sum(airb$accommodates[airb$bedrooms == N] > 0)
+}
+perBedrooms
+```
+# while Loops and repeat Loops
+
+There are two companions to the for loop that allow R to re-run batches of code under certain conditions.
+A while loop re-runs code while a certain condition remains TRUE. Here is the syntax:
+
+while (condition) {
+code
+}
+
+The while loop re-evaluates the condition (which should be a logical test) at the start of each loop. If the condition evaluates to TRUE, R will run the code between the braces. When the condition evaluates to FALSE R will exit the loop immediately.
+repeat loops are even simpler - they will re-run a batch of R code until you tell them to stop (by hitting Escape) or until they encounter the command break, which will stop the loop.
+
+For example, the following function simulates how long it will take to lose money while playing slots:
+
+
+#while Lopps
+#while (condition) {
+#  code
+#}
+
+```{r}
+cash <- 10
+n <- 0
+repeat {
+  cash <- cash - 1 + rexp(1)
+  n <- n + 1
+  if(cash <= 0) {
+    break
+  }
+}
+n
+```
+
+```{r}
+#install.packages("magrittr")
+library("magrittr")
+library("dplyr")
+```
+
+On how many occasions was the team who won the world series in the current year the same team as the team that won the world series the previous year?
+
+```{r}
+bball<- read.csv("baseballdata.csv", sep = ",", header
+                 = TRUE, stringsAsFactors = FALSE)
+
+head(bball)
+```
+
+```{r}
+wswin <- bball %>%
+  filter(grepl("Won WS",Playoffs)) %>% arrange(Year)
+cnt <- 0
+for(i in 2:dim(wswin)[1]) {
+  if(wswin$current[i] == wswin$current[i-1]) {
+    cnt <- cnt + 1
+  }
+}
+cnt
+
+dim(wswin)
+head(wswin)
+```
+
+#7.3 An Introduction to Writing Your Own Functions
+We have familiarized ourselves with a number of different built-in R functions, for instance, mean(),
+summary(), and apply(). Although there are an incredibly large number of useful built-in functions, R also allows you to write and execute your own functions. Functions are a useful way of packaging multiple commands together so that all the commands can be easily executed multiple times and under variable conditions.
+For example, the following lines of code simulate rolling a pair of dice and summing the total:
+
+# write own function
+
+```{r}
+die <- 1:6
+dice <- sample(die, size = 2, replace = TRUE)
+sum(dice)
+```
+We created a vector, die containing the sequence of integers from 1 to 6. The built-in function sample is then used to sample 2 integers from the vector die with replacement. These two integers are assigned to the vector dice and dice is subsequently summed to generate the total across the two sampled die. If we run the code above multiple times we observe that the output varies.
+
+
+Imagine you were playing a game that frequently involved rolling two die and using their sum to direct the play of the game. If you didn’t have two die lying around, you could simply use R! It would quickly become tedious, however, to type out (or highlight in a script and re-run) the three lines above each time you want to roll the dice. Instead you would want to write a function that could be easily executed, perhaps by entering the command
+roll().
+
+**Every function in R has 3 parts:**
+**•	A name**
+**•	A body of code**
+**•	A set of arguments**
+
+To make your own function you need to supply a template for these parts and store it in an R object called a function. This is done with the function() function. Here is the format for creating a function object called
+
+my_function:
+my_function <- function() {}
+
+
+```{r}
+roll <- function() {
+  die <- 1:6
+  dice <- sample(die, size = 2, replace = TRUE)
+  sum(dice)
+}
+```
+
+The function() function will build a function out of whatever R code you place between the braces.
+Let’s turn our dice code into a function called roll.
+
+It is common practice to place the brackets of a function on their own lines and to indent the commands belonging to a function, but this is not necessary. It simply makes functions easier to distinguish.
+We can now execute our function repetitively by simply specifying the function object’s name followed by an open and closed parenthesis.
+
+```{r}
+roll()
+roll()
+#roll[]
+#roll
+```
+Note: if you type a function object’s name without the parentheses, R will show you the code that is stored inside the function.
+
+## Arguments
+What if instead of playing a game that required us to roll two die, we were playing a game where the number of dice to be rolled varied from turn to turn. This is where the arguments part of an R function comes in handy.
+We can simply replace the size = 2 within the body of our original roll() function with size=ndie and place ndie as an argument within the parentheses when specifying the function template. Call this function roll2.
+
+```{r}
+roll2 <- function(ndie) {
+  die <- 1:6
+  dice <- sample(die, size = ndie, replace = TRUE)
+  sum(dice)
+}
+```
+Now when we execute the *roll2()* function, we can provide it with the number of dice we would like to roll.
+
+```{r}
+roll2(2)
+roll2(10)
+```
+
+What if we also want flexibility with respect to the number of sides of the die we are rolling and therefore the sequence of integers from which we are asking R to sample from? We can simply add a second argument.
+
+
+```{r}
+
+roll3 <- function(ndie,nsides) {
+  die <- 1:nsides
+  dice <- sample(die, size = ndie, replace = TRUE)
+  sum(dice)
+}
+roll3(3,4)
+```
+If you try to run the roll3 function without giving it the nsides argument, it will produce an error.
+```{r}
+roll3(3)
+```
+
+```{r}
+roll4 <- function(ndie = 2,nsides = 6) {
+  die <- 1:nsides
+  dice <- sample(die, size = ndie, replace = TRUE)
+  sum(dice)
+}
+roll4(4,2)
+roll4(2,6)
+```
+To avoid this, it is sometimes a good idea to provide arguments with default values. For instance, if we create a new function roll4 with default values assigned in the parentheses, we will be able to execute the function without providing any arguments and without receiving an error.
+
+User-defined functions can have as many arguments as you’d like, they just need to be separated by commas and appear in the parentheses following function.
+
+Once you’ve created your function, R will treat it like any built-in function in R. Functions are incredibly useful. They allow you to create new, customized, and reproducible tools for yourself and others.
+
+
+# 7.5. Environments
+Notice that objects created in the body of a function do not exist when called from outside the function after executing the function
+
+```{r}
+roll5 <- function(ndie = 2,nsides = 6) {
+  die <- 1:nsides
+  dice <- sample(die, size = ndie, replace = TRUE)
+  a <- sum(dice)
+}
+```
+This is because object a is **not in an accessible environment**. Objects defined within functions are local to the function environment. To understand what is meant by this, we need to learn about environments in R.
+
+Environments are locations within your machine’s memory where R objects are saved. It is probably easiest to think of R environments as folders on your computer. With the exception of what is known as the empty environment, all environments have what is known as a parent environment, which creates a hierarchy of environments.
+
+You can see R’s environment system with the *parenvs* function in the pryr package.
+
+```{r}
+roll5()
+roll5(4,7)
+a
+```
+###environment
+
+```{r}
+#install.packages("pryr")
+library(pryr)
+parenvs(all = TRUE)
+```
+(The actual output will vary from session to session depending on which packages you have loaded)
+
+We can think of the output above as depicting an environment tree.
+•	The lowest level environment is named R_GlobalEnv
+•	The environment R_GlobalEnv is saved inside an environment named package:pryr
+•	The environment package:pryr is saved inside an environment named jupyter:irkernel
+•	And so on . . . .
+•	The environment base is saved inside the environment named R_EmptyEnv which is the empty
+•	environment which has no parent environment.
+
+There are built-in R functions that allow you to explore your environment tree. For instance:
+
+```{r}
+as.environment("package:graphics")
+```
+
+
+Three environments come with their own functions:
+•	The global environment: globalenv()
+•	The base environment: baseenv()
+•	The empty environment: emptyenv()
+
+You can even look up an environment’s parent environment with the parent.env() function.
+```{r}
+parent.env(globalenv())
+```
+As we mentioned earlier, the empty environment has no parent environment.
+```{r}
+parent.env(emptyenv())
+```
+
+We can view the objects saved in an environment using the ls function and can access objects using R’s dollar sign notation.
+
+```{r}
+ls(globalenv())
+die <- 1:6
+globalenv()$die[2]
+```
+
+As you can see, the global environment is where R has saved all the objects we have created so far. You can
+also view objects saved within environments using the Environment pane in RStudio.
+You can use the assign() function to save an object to a specific environment. The following command saves
+object die to the global environment and names it dot.
+
+```{r}
+assign("dot", die, envir = globalenv())
+
+```
+Note: assign will overwrite objects without asking your permission, so be careful!
+
+# 7.4.  How R Uses Environments
+R works closely with the environment tree we just explored to look up objects, store objects, and evaluate functions.
+
+At any instant in time, R is working closely with only one environment and that is referred to as the active environment. R uses the active environment as the starting point when looking up objects. The active environment is usually the global environment, but this may change when you execute a function.
+The following command can be used to find the active environment.
+
+```{r}
+environment()
+```
+
+The global environment is the active environment for every command you run at the command line, thus every object you create using the command line is saved in the global environment.
+When you call an object, R uses the following scoping rules to look up the object:
+R looks for the object in the current active environment (the global environment for objects called at the command line)
+When R does not find the object in an environment, R looks in the environment’s parent environment
+This is how R works its way up the environment tree until finding the called object. If R does not find the object in any environment, it will return an error.
+
+
+```{r}
+Grace
+```
+As we have seen, if you assign a value to an object and an object of the same name already exists in the active environment, R overwrites it.
+
+For functions, however, this overwriting behavior could pose a major problem. Many functions (built-in and userdefined) involve creation of many intermediate objects. For instance, our simple roll function involved creation of objects die and dice. Built-in R functions often involve the creation of very many objects.
+
+Since function authors cannot guess ahead of time which names may already be in use in a user’s active environment, and since users of a function cannot be expected to view the entire body of the function to avoid the potential for overwriting, a solution is needed.
+
+**Every time R runs a function, it creates a new active environment to evaluate the function in**
+
+
+## Function Evaluation
+R creates a new environment each time it evaluates a function. R will use the new environment as the active environment while executing the function and will then return to the environment the function was called from.
+We refer to these environments as runtime environments.
+Let’s create the following function and use it to explore the inner workings of runtime environments.
+
+
+```{r}
+show_env <- function() {
+  list(ran.in = environment(),
+       parent = parent.env(environment()),
+       objects = ls.str(environment()))
+}
+show_env()
+environment(show_env)
+environment(parenvs)
+```
+
+```{r}
+show_env <- function() {
+  a <- 1
+  b <- 2
+  c <- 3
+  list(ran.in = environment(),
+       parent = parent.env(environment()),
+       objects = ls.str(environment()))
+}
+show_env()
+```
+
+```{r}
+rolldie <- function() {
+  sample(die, size = 1)
+}
+rolldie()
+```
+
+
+
+```{r}
+deck <- data.frame("face" = rep(c("ace","two","three","four","five","six", "seven","eight","nine","ten","jack","queen","king"),4),
+                   "suit" = c(rep("hearts",13),rep("spades",13),rep("clubs",13),rep("diamonds",13)))
+deck <- deck[sample(1:52,size=52, replace = FALSE),]
+
+deal <- function() {
+  deck[1,]
+}
+deal()
+deck[3,]
+
+deal <- function() {
+  card <- deck[1,]
+  deck <- deck[-1,]
+  card
+}
+deal()
+deal()
+
+deal <- function() {
+  card <- deck[1,]
+  deck.new <- deck[-1,]
+  assign("deck", deck.new, envir=globalenv())
+  card
+}
+deal()
+```
+
+
+#closure
+
+```{r}
+setup <- function(deck) {
+  DECK <- deck
+  DEAL <- function() {
+    card <- deck[1,]
+    assign("deck", deck[-1,], envir = parent.env(environment()))
+    card
+  }
+  
+  SHUFFLE <- function() {
+    random <- sample(1:52, size = 52, replace = FALSE)
+    assign("deck", DECK[random,], envir = parent.env(environment()))
+  }
+  list(deal = DEAL, shuffle = SHUFFLE)
+}
+```
+
+```{r}
+deck <- data.frame("face" = rep(c("ace","two","three","four","five","si
+x", "seven","eight","nine","ten","jack","queen","king"),4), "suit" = c(rep("hearts",13),rep("spades",13),rep("clubs",13),rep("diamonds",13)))
+deck <- deck[sample(1:52,size=52, replace = FALSE),]
+cards <- setup(deck)
+deal <- cards$deal
+shuffle <- cards$shuffle
+
+
+environment(deal)
+environment(shuffle)
+```
+
+```{r}
+roll5 <- function(ndie = 2,nsides = 6) {
+  die <- 1:nsides
+  dice <- sample(die, size = ndie, replace = TRUE)
+  a <- sum(dice)
+}
+roll5()
+a
+```
+
+
+
+addPercent <- function(x){
+  if(!is.numeric(x)) {
+    return(NULL)
+  }
+  percent <- round(x * 100, digits = 1)
+  paste(percent, "%", sep = "")
+}
+addPercent(0.1572)
+addPercent("Hello")
+
+odds <- function(x) x / (1-x)
+odds(0.2)
+

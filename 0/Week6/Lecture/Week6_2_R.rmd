@@ -1,0 +1,747 @@
+---
+title: "Week6"
+author: "GraceHyunKim"
+date: "10/31/2022"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+#Chapter2: Part 1
+```{r}
+install.packages("reshape2")
+#Step2
+library("reshape2")
+
+require(ggplot2)
+require(reshape2)
+Data_R_SAS_SPSS_Pubs <- read.csv('https://umich.instructure.com/files/2361245/download?download_frd=1', header=T)
+df <- data.frame(Data_R_SAS_SPSS_Pubs)
+dim(df)
+
+
+# convert to long format (http://www.cookbook-r.com/Manipulating_data/Converting_data_between_wide_and_long_format/)
+
+df <- melt(df , id.vars = 'Year', variable.name = 'Software')
+dim(df)
+str(df)
+ggplot(data=df, aes(x=Year, y=value, color=Software, group = Software)) + geom_line() + geom_line(size=2) + labs(x='Year', y='Citations')
+```
+
+
+# Part 2-1: Elements of R and Basic Operation 
+```{r}
+getwd()
+setwd("C:/Users/gracekim/Documents/R/Biostat203A/Week6/")
+
+poker <- read.table("C:/Users/gracekim/Documents/R/Biostat203A/Week6/poker.csv", sep = ",", header = TRUE)
+
+str(poker)
+summary(poker)
+head(poker)
+```
+
+
+# Part 2-2: Read file
+
+```{r}
+war <- read.csv("https://raw.githubusercontent.com/curran/data/gh-pages/
+correlatesofwar/wars.csv")
+
+head(war,10)
+
+summary(war)
+
+```
+
+# Part 3
+## anotomy of vector
+```{r}
+five <- 5
+is.vector(five)
+
+die <- c(1,2,3,4,5,6)
+is.vector(die)
+```
+
+## Double as default
+```{r}
+die <- c(1,2,3,4,5,6)
+typeof(die)
+```
+
+## Integers
+*An integer vector stores integers (numbers that can be expressed without using a decimal point), including negative integers
+Since by default, all numbers are saved as doubles, special notation must be used when creating integer vectors:
+
+```{r}
+int <- c(-1L, 2L, 4L)
+int
+typeof(int)
+```
+## Numerical and logic statement 
+*Numerical statement
++The only difference between an integer and a double is that integers can be stored more precisely. Due to memory storage allocations, each double is accurate to about 16 significant digits. This can result in rounding errors known as floating-point errors.
+Here is an example:
+
+```{r}
+sqrt(2)^2-2
+
+```
+*logic statement
++ Interestingly, the colon operator used with logically integer values is one of the few places where the results are integer by default. The is.integer function can be used to test whether an object is of type integer.
+```{r}
+is.integer(1)
+
+is.integer(1:5)
+
+is.integer(1L)
+
+is.double(1)
+```
+# Characters
+* A character vector stores text. Character vectors consist of string elements and each string is defined using a character or set of characters surrounded by quotes.
+* Strings can contain more than just letters, they can contain numbers and symbols as well, basically anything you can place between quotes. If you forget to use quotation marks, R will assume you meant to reference a previously defined object, which often leads to an error.
+```{r}
+text <- c("Hello","Biostat 203A")
+text
+
+typeof(text)
+
+#string <- c(Hi)
+string <- c("Hi")
+string
+```
+
+
+## Attibutes:names, dim, attributes(logic)
+*An attribute is a piece of information that can be assigned to an R object, such as an atomic vector. Attributes do not affect any of the values in the object. The vectors we have created so far have no attributes
+```{r}
+attributes(string)
+```
+*Attributes such as names, dimensions, and classes, must be given to objects using helper functions.
+Let's take a few minutes to review different types of attributes:
+
+#Names
+*The helper function names allows you to look up the names associated with each element in the vector. It also allows you to assign, remove, and reassign names to the vector.
+
+
+```{r}
+
+
+names(die)
+names(die) <- c("one","two","three","four","five","six")
+die
+
+die + 3
+```
+
+```{r}
+names(die) <- NULL
+names(die)
+attributes(die)
+
+dim(die)
+
+dim (die) <- c(2,3)
+die
+
+dim (die) <- c(1,2,3)
+die
+attributes(die)
+```
+
+## Matrix & Array
+A matrix is a two-dimensional array. To create a matrix, provide the matrix function with an atomic vector and a number of rows or columns. To specify how values are ordered in the matrix, provide a logical value (TRUE or FALSE) to the optional by row argument (default is FALSE).
+If byrow = TRUE, the matrix will be filled one row at a time (completing the entire first row before moving on to the second row).
+
+If byrow = FALSE, the matrix will be filled one column at a time (completing the entire first column before moving on to the second column).
+
+```{r}
+m <- matrix(die, nrow = 2, byrow = TRUE)
+m
+
+m2 <- matrix(die, ncol= 2)
+m2
+card <- c(1,16,31,46,61,15,30,45,60,75)
+typeof(card)
+
+
+#excersice:
+#B 1 15
+#I 16 30
+#N 31 45
+#G 46 60
+#O 61 75
+
+Bin<- c("B", 1L, 5L, "I", 16, 30, "N", 31, 45, "G", 46, 60, "O", 61, 75)
+Bingo <-matrix(Bin, nrow = 5, ncol=3, byrow = TRUE)
+Bingo
+typeof(Bingo)
+```
+The array function acts similarly to the dim helper function, but accepts slightly different arguments.
+
+## Class
+*The type of function indicates that the arrays we created earlier are still the same data type as the atomic vectors used to create them. The class attribute, however, will provide us with additional information regarding the structure of the object.
+```{r}
+typeof(m)
+class(m)
+```
+*The class of an object is important because many R functions will use the class designation of an object to determine how to handle the object based on predetermined rules.
+You can apply the class function to objects that do not have a class attribute, in which case class will return a value based on the object’s type.
+
+```{r}
+class("Hello")
+class(5)
+class(TRUE)
+```
+
+## Dates and Times
+R uses a special class to represent dates and times. We can store the current date and time into an object using Sys.time() and examine the attributes of this date and time.
+```{r}
+now <- Sys.time()
+now
+typeof(now)
+
+class(now)
+
+unclass(now)
+```
+* Dates actually have two classes, POSIXct and POSIXt.The system represents each time by the number of seconds that have passed since 12:00 AM on Janury 1, 1970 (in the Universal Time Coordinated zone). There is an unclass function that can help us to demonstrate this.
+
+## Factor & conversion to character
+There is a class of data called factors that are used by R to store categorical information, like gender, ethnicity, or eye color. Factors also allow the set of possible values the data can take to be ordered. For instance, strongly agree, agree, neutral, disagree, and strongly disagree.
+
+```{r}
+genderS <-  c("male","female","female","male")
+genderS
+typeof(genderS)
+attributes(genderS)
+```
+
+Let's make a vector of class *factor*:
+
+```{r}
+gender <- factor (c("male","female","female","male"))
+gender
+```
+But what is going on behind the scenes?
+```{r}
+typeof(gender)
+attributes(gender)
+unclass(gender)
+```
+*The object gender is an integer vector!
+Objects of class factor also have what is known as a levels attribute.
++•	The first level listed, female corresponds to the integer value 1 in the vector.
++•	The second level listed, male, corresponds to the integer value 2 in the vector.
+
+*Factors make it easy to include categorical variables in a statistical model because the variables are already coded as integers. However, factors can cause a lot of confusion because they look like character strings but behave like integers.
+
+*When reading in data, R will often times try to convert any variable containing character data into a factor, even though this is typically not the desired action. Remember, this can be avoided if you use the stringsAsFactors = FALSE argument in your read.table function.
+
+*You can always convert an object of class factor to an object of type character using the following:
+
+```{r}
+gend.char <- as.character(gender)
+gend.char
+typeof(gend.char)
+```
+
+## Coercion
+*Vectors, matrices and arrays in R can only store one of the types of data we defined earlier (doubles, integers, characters, logicals, etc.). Thus, R has rules for coercion when multiple data types are combined in a single object.
+
+*R's Rules of Coercion
+1. If any character string is present, all other elements are converted to character strings
+2. If a vector contains only logicals and numbers, R will convert all logicals to numbers (TRUE -> 1, FALSE -> 0)
+
+Coercion rules also take effect when you try to do math with logical vectors. For instance,
+
+```{r}
+sum(c(TRUE, FALSE, TRUE, FALSE))
+```
+
+sum(c(TRUE, FALSE, TRUE, FALSE))
+
+
+The sum function can be used in this way to count the number of TRUEs in a logical vector.
+You can force R to convert data from one type to another using the following functions:
+
+as.character()
+as.numeric()
+as.logical()
+
+#List
+Matrices, arrays, and atomic vectors can only store data of one data type. This makes them easy to manipulate (for R) and generally makes calculations using these objects speedy. However, there are many instances in which you would like to store multiple data types within a single object. This can be done with a list.
+Lists group together atomic vectors and other lists, giving them flexibility with respect to data type. A list can be created using the list function. Here is an example of a list containing three different data types:
+```{r}
+list1 <- list(100:130, "R", list(TRUE, FALSE))
+list1
+```
+
+In displaying *list1*, R uses an outline style with numbers designating elements 1-3 in the list named list1 and letters designating subelements 1-2 (elements within the element list(TRUE, FALSE)).
+
+#excersice:
+#B 1 15
+#I 16 30
+#N 31 45
+#G 46 60
+#O 61 75
+```{r}
+Bin<- list("B", 1, 5, "I", 16, 30, "N", 31, 45, "G", 46, 60, "O", 61, 75)
+Bingo <-matrix(Bin, nrow = 5, ncol=3, byrow = TRUE)
+Bingo
+typeof(Bingo)
+typeof(Bin)
+class(Bingo)
+class(Bin)
+str(Bingo)
+```
+
+##Data Frames
+Data frames are a class of list and can be thought of as a two-dimensional version of a list. Data frames are extremely useful for data management and analysis and will be the object we work with most frequently in this class.
+
+Data frames group vectors together into two-dimensional tables, similar to Excel spreadsheets. In a data frame, data types need to be the same within-column, but can differ between-column.
+Let’s try creating a data frame ‘by hand’:
+
+```{r}
+df <- data.frame(face = c("ace", "two", "six"),
+                 suit = c("club","heart", "null"),
+                 value = c(1, 2, 6))
+df
+
+colnames(df)
+colnames(df) <- c("card", "suit", "number")
+colnames(df)
+
+typeof(df)
+class(df)
+```
+
+#additional 
+```{r}
+df1<-data.frame(a=c(1, 1, 7, 6, 8), b=c(1, 1, NA, 9, 8))
+df1
+
+unique(df1)
+```
+
+```{r}
+deck <- read.csv("deck.csv", header = TRUE)
+head(deck)
+colnames(deck)
+typeof(deck)
+class(deck)
+str(deck)
+head(deck)
+
+deck <- read.csv("deck.csv", header = TRUE, stringsAsFactors = FALSE)
+str(deck)
+```
+
+## Packages
+### Packages Step1
+```{r}
+install.packages("ggplot2")
+#Step2
+library("ggplot2")
+
+
+height <- c(60, 69, 61, 62, 68, 71, 73, 66)
+weight <- c(115, 158, 132, 145, 187, 164, 172, 141)
+
+qplot(height,weight)
+
+?str
+?qplot
+```
+summary(deck)
+
+# Part 3: Simulation 
+
+```{r}
+X <- rnorm(1000)
+Y <- rcauchy(1500)
+# compare X to StdNormal distribution
+qqnorm(X,
+       main="Normal Q-Q Plot of the data",
+       xlab="Theoretical Quantiles of the Normal",
+       ylab="Sample Quantiles of the X (Normal) Data")
+qqline(X)
+qqnorm(Y,
+       main="Normal Q-Q Plot of the data",
+       xlab="Theoretical Quantiles of the Normal",
+       ylab="Sample Quantiles of the Y (Cauchy) Data")
+qqline(Y)
+qqplot(X, Y)
+```
+* Y against StdNormal
+```{r}
+
+qqnorm(Y,
+       main="Normal Q-Q Plot of the data",
+       xlab="Theoretical Quantiles of the Normal",
+       ylab="Sample Quantiles of the Y (Cauchy) Data", ylim= range(-4, 4))
+# Why is the y-range specified here?
+qqline(Y)
+
+```
+
+
+# Q-Q plot data (X) vs. simulation(Y)
+```{r}
+myQQ <- function(x, y, ...) {
+  #rang <- range(x, y, na.rm=T)
+  rang <- range(-4, 4, na.rm=T)
+  qqplot(x, y, xlim=rang, ylim=rang)
+}
+```
+
+```{r}
+myQQ(X, Y) # where the Y is the newly simulated data for X
+qqline(X)
+
+```
+
+# Part 4
+##R Selecting and Modifying Values 
+
+###Selecting Values from a Data Frame
+Now that we are familiar with the different types of objects in R and how to create them, we will begin discussing how to select and modify values from within these objects. Let’s start by establishing our working directory and reading in a new csv file containing information about all TED Talks from official events posted on TED.com.
+
+```{r}
+setwd("C:/Users/gracekim/Documents/R/Biostat203A/Week6/")
+ted <- read.csv("TED_Talks.csv", sep = ",", header = TRUE, stringsAsFactors = FALSE) 
+
+head(ted)  #print 5-6 rows
+
+dim(ted)
+typeof(ted)
+class(ted)
+colnames(ted)
+str(ted)
+
+```
+
+Use some of the functions we learned in the last lecture to determine the following for object ted:
+*	The number of rows and columns
+*	The data type and class
+*	The column names
+
+R uses a special notation to allow you to extract values from R objects. To extract a value or set of values from a data frame, write the data frame name followed by a pair of hard brackets. Between the brackets go 2 indices separated by a comma.
+```{r}
+ted[,]
+```
+
+•	The first index subsets the rows
+•	The second index subsets the columns
+There are 6 different options for writing an index in R:
+
+1.Positive Integers
+ +Specifies rows and columns to be extracted based on their order in the data frame.
+
+```{r}
+
+ted[c(1,2),2]
+
+ted[c(1,3),2]
+ted[c(1:3),2]
+
+
+head(ted)
+```
+
+```{r}
+ted[c(1:3),2]
+class(ted[c(1:3),2])
+
+ted[c(1:3),1:2]
+class(ted[c(1:3),1:2])
+
+ted[c(1:3),1:3]
+class(ted[c(1:3),1:3])
+ted[1:3,1:3]
+class(ted[1:3,1:3])
+```
+
+2. Negative Integers
+ +Extracts all rows and columns except the rows and columns indexed according to the absolute value of the integers.
+
+3. Zero
++Returns an empty object (not that useful)
+
+4. Blank Spaces
++ Returns every value in a dimension (all rows or all columns, incredibly useful)
+
+5. Logical Values
++ Matches each row or column with the logical values provided and returns each row and/or column that corresponds to TRUE
+
+6. Names
++If your object has names, you can request columns using names
+
+
+```{r}
+#Negative integer: except
+ted[2,-(3:9)]
+
+
+#zero
+ted[0,0]
+
+#Blank Spaces
+ted[1:2,]
+
+ted[150,]
+
+#logical
+ted[150,c(F,T,T,F,F,F,F,F,F)]
+
+#column names
+ted[60,c("speaker","headline")]
+```
+
+*This notation for indexing works for all objects in R, including a vector or n-dimensional array. You simply need to make sure you provide the correct number of indices.
+
++For example:
+
+```{r}
+die <- c("one","two","three","four","five","six")
+die[3]
+
+ar <- array(1:6, dim = c(1,2,3))
+ar[1,1,2]
+
+
+class(ted[1:3,1:2])
+class(ted[1:3,1,drop = FALSE])
+
+ted[1:3,1:2]
+ted[1:3,1,drop = FALSE]
+```
+
+## Doollar Signs and Double Brackets
+You can extract elements from two types of objects, data frames and lists, using the \$ notation. The dollar sign notation allows you to, for instance, extract an entire column from a data frame. This is frequently useful for applying functions such as mean or median to a single variable (column). This approach works because these functions are expecting a vector of values and the \$ notation provides just that.
+```{r}
+ted$speaker[1:12]
+mean(ted$views_as_of_06162017, na.rm = TRUE)
+
+min(ted$views_as_of_06162017,na.rm = TRUE)
+which.min(ted$views_as_of_06162017) #provide the row number
+
+ted[596, 1:9 ]
+
+ted[which.min(ted$views_as_of_06162017),c("speaker","headline")]
+```
+*The \$ notation can also be used with lists when you have provided the list with names. In fact, if you create a list with names and request that R display it, you can see how the elements of the list are indexed using \$ notation.
+
+## list
+```{r}
+lst <- list(numbers = c(1,2), logical = TRUE, strings = c("a","b","c"))
+lst
+lst[1]
+
+typeof(lst[1])
+```
+*The \$ notation has advantages over the traditional bracket notation when it comes to extracting elements from lists. If you subset a list using brackets, R will automatically return another list.
+```{r}
+lst$numbers
+typeof(lst$numbers)
+
+typeof(lst[[c("logical")]])
+typeof(lst[[c("numbers")]])
+typeof(lst)
+```
+*But, if you subset a list using $ notation, R will return the values in the list element as they are, without forcing a list structure upon them. This is helpful because many R functions do not accept lists as input.
+
+*An alternative to the $ notation that has the same effect (not forcing a list structure on all extracted elements), is double bracket notation. You can combine this feature with any of R’s indexing methods.
+
+*In summary:
+ +	When you use single brackets, R selects individual elements of the list and returns them as a new list
+ +	When you use double brackets, R unloads the elements of the list that you are requesting and returns only the contents
+
+
+## Modifying Values Based on Location
+
+*Now that we know how to select or extract elements from R objects, let’s discuss approaches to modifying the value of elements within R objects. We will start with the simplest method for modifying values, modifying based on location within an R object.
+
+*It's best to consider modifying values as a two-part task:
+  1. FIRST, describe the location of the values you would like to modify
+  2. SECOND, use the assignment operator to overwrite those values
+
+*Using this approach, try to replace your own name with the name of Amy Smith in the ted data frame (row 2).
+Before doing this, it is usually best to create a new version of the ted data set (we’ll name it ted2), so that we don’t modify values in the original data frame. This way, we can always go back to working with the ted dataframe containing the contents we originally read in from the csv file.
+
+```{r}
+ted2 <- ted
+head(ted2)
+
+#You can replace multiple values at once as long as the number of new values equals the number of values selected
+vec <- seq(1:10)
+vec[1:3] <- c(9,9,9)
+vec
+
+vec[11] <- 11
+vec
+``` 
+# add column
+```{r}
+ted2$new <- 99
+head(ted2)
+```
+# remove the column
+```{r}
+ted2$new <- NULL 
+head(ted2)
+```
+
+## Modifying Values Based on Logical Subsetting
+It was relatively easy to replace the speaker Amy Smith with our own names. This is because Amy Smith was located in the second row of our ted data frame, thus we could easily identify the location we wanted to modify.
+
+```{r}
+1 > c(0,1,2)
+c(1,2,3) == c(3,2,1)
+
+c(1,2) %in% c(2,3,4,5)
+
+c("1") == 1
+TRUE == 1
+```
+
+*What if we had wanted to modify each instance of the speaker Hans Rosling by replacing it with our own name?
+Hans Rosling is the individual with the most TED Talks (as of 6/16/17). He appears 9 times in our ted data set.
+
+*Wikipedia describes him as a Swedish physician, academic, statistician, and public speaker. He was the cofounder and chairman of the Gapminder Foundation which develops analytic software that has been used to explore links between economic development, agriculture, poverty and global health. Let’s replace his name with ours in all 9 records!
+
+```{r}
+sum(ted$speaker == "Hans Rosling")
+ted$headline[ted$speaker == "Hans Rosling"]
+
+ted2[ted$speaker == "Hans Rosling",2:3]
+```
+
+
+
+## Part 4: R Looping 
+# Boolean Operators
+*We have already discussed some very powerful tools for identifying, selecting, and modifying values in R objects. To make these tools even more useful, we will next learn how to formulate more complex logical tests using Boolean operators (such as & and |).
+*R recognizes 6 Boolean operators: ==, &, |, XOR, !,   any.
+  
+
+
+```{r}
+
+a <- c(1,2,3)
+b <- c(1,2,3)
+c <- c(1,2,4)
+a == b & b == c   # element-wise comparisons
+
+a == b
+b == c
+
+
+ted[ted$views_as_of_06162017 > 5000000 & ted$event == "TED2015",]
+```
+#If Statements
+*We have learned how to write logical tests in R and how to use these logical tests to select values from data frames and other R objects. However, logical tests can be useful for more than simply selecting values. Logical tests can be used to conditionally complete certain tasks. The simplest approach to conditional processing in R is to use an if statement.
+    If this is true, do that
+    if (this) {
+      that
+        }
+
+*this: logical test or an R expression that evaluates to a single TRUE or FALSE
+*that: code that R will execute only if this evaluates to TRUE
+
+Here are some examples, all three of these programs will return the value 2:
+
+```{r}
+x <- 1
+if (3 == 3){
+  x <- 2
+}
+x
+```
+
+```{r}
+x <- 1
+if (TRUE){
+  x <- 2
+}
+x
+```
+
+```{r}
+x <- 1
+if (x == 1){
+  x <- 2
+  if (x == 3){
+    x <- 3
+  }
+}
+x
+```
+# matching dimension 
+*%in%: 	%in% c(a, b, c): 	Is a in the group c(a,b,c)?
+Note that R uses the == sign to test for equality, rather than =, as is done in SAS. This is because R recognizes = as an alternative to the assignment operator (<-)
+
+Each logical test returns a TRUE or a FALSE. Logical tests will be done element-wise as with arithmetic operations
+
+```{r}
+x <- 1
+if (c(1,2) %in% c(1,3,5,7)){
+  x <- 2
+}
+x
+```
+
+## Else Statements
+*if statements tell R what to do when your logical test evaluates to TRUE, but you can also tell R what to do when your *logical test evaluates to FALSE. else is a counterpart to if that extends an if statement to include a second case.
+*If this is true, do plan A; else do plan B
+
+if (this){
+Plan A
+} else {
+Plan B
+}
+
+
+```{r}
+b <- 3.54159
+dec <- b - trunc(b)
+if (dec >= 0.5) {
+  b <- trunc(b) + 1
+} else {
+  b <- trunc(b)
+}
+b
+```
+
+```{r}
+a <- 3
+b <- 2
+if (a > b){
+  print("A wins!")
+} else if (b > a){
+  print("B wins!")
+} else {
+  print("Tie.")
+}
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

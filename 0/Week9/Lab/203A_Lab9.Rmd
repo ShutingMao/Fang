@@ -1,0 +1,485 @@
+---
+title: "203A_Lab9"
+# author: "Yenlin Lai (inherited from past TAs)"
+# date: "11/14/2022"
+output: 
+  html_document:
+    theme: flatly
+    highlight: tango
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+set.seed(2023L)
+```
+
+## Lab 9: Simulating Data using an R Function
+
+In this lab, you will learn to generate random values from probability distributions. You will develop functions to generate and plot simulated data distributions.
+
+## Generating Random Numbers
+
+R has a series of built-in functions that allow you to generate random numbers from a wide range of different distributions. These functions require as arguments the parameters used to specify the distribution. Here are some of the more common functions used for generating random numbers
+
+    Distribution    Description                                               Command
+    
+    Uniform         Uniform distribution on the interval from min to max.     runif(n, min = 0, max = 1)
+    
+    Normal          Normal distribution with mean equal to mean and           rnorm(n, mean = 0, sd = 1)
+                    standard deviation equal to sd.
+
+    Binomial        Binomial distribution with parameters size (number        rbinom(n, size, prob)
+                    of trials) and prob (probability of success) 
+
+
+    Exponential     Exponential distribution with rate equal to rate (and     rexp(n, rate = 1)
+                    mean equal to 1/rate) 
+    
+    Gamma           Gamma distribution with parameters shape and              rgamma(n, shape, rate = 1, scale = 1/rate)
+                    either rate or its inverse, scale
+
+    Poisson         Poisson distribution with parameter lambda (equal         rpois(n, lambda)
+                    to the mean and variance). 
+
+For each of the functions above, n indicates the number of random numbers you would like the function to generate. For instance, to generate 5 random numbers from the normal distribution with mean equal to 200 and standard deviation equal to 45, you would execute the following command.
+
+```{r}
+rnorm(5,200,45)
+```
+
+Notice that if we execute the above command a second time, R outputs a different set of numbers.
+
+```{r}
+rnorm(5,200,45)
+```
+
+To ensure that you get the same results each time you execute a random number generation command, you can set what is known as a **seed**. This can be accomplished using the `set.seed` function which takes a single integer as the first, and only necessary, argument.
+
+```{r}
+set.seed(38761)
+rnorm(5,200,45)
+```
+
+```{r}
+set.seed(38761)
+rnorm(5,200,45)
+```
+
+
+```{r}
+set.seed(38761)
+rnorm(5,200,45)
+```
+
+We now see that our results are the same across multiple executions of the rnorm command, so long as we set the same seed.
+
+Setting a seed can be helpful when you are writing code and would like the results (including figures and other output) to be reproducible.
+
+## Plotting a Histogram using Randomly Generated Numbers
+
+Next let’s generate 500 random numbers from the normal distribution with mean 200 and standard deviation 45 and plot the distribution of these randomly generated values. We can use the `ggplot2` package with the `geom_histogram` function.
+
+```{r}
+library(ggplot2)
+```
+
+```{r}
+x1 <- rnorm(500,200,45)
+
+ggplot(data.frame(x1), aes(x1)) +
+ geom_histogram(aes(x=x1, y=after_stat(density)),
+ bins=30,
+ fill="blue",
+ colour="black") +
+ labs(x="Values", y="Density") +
+ ggtitle(label="Randomly Generated Values",
+ subtitle="Normal Distribution with Mean 200 and Standard Deviation 45")
+```
+
+The `geom_histogram` function accepts for a y argument the keyword `after_stat(density)` which instructs R to plot the density of observations along the y-axis. We also requested 30 bins.
+
+To compare the randomly generated data to the truth (the probability distribution function for the normal distribution with mean equal to 200 and standard deviation equal to 45), we can superimpose a curve on the plot above. This can easily be accomplished using the `stat_function` function from the ggplot2 suite.
+
+The general form of the stat_function function is the following:
+`stat_function(fun=, args=list(...))`
+
+The fun argument takes a function that may be defined prior to this command or may be expressed within the `stat_function` command (for short functions, that can be expressed in a one-line command, as done below).
+
+The `args` argument is optional and takes arguments that would be provided to the function listed as the fun argument.
+
+```{r}
+ggplot(data.frame(x1), aes(x1)) +
+ geom_histogram(aes(x=x1, y=after_stat(density)),
+ bins=30,
+ fill="blue",
+ colour="black") +
+ labs(x="Values", y="Density") +
+ ggtitle(label="Randomly Generated Values",
+ subtitle="Normal Distribution with Mean 200 and Standard Deviation 45") +
+ stat_function(fun = function(x) dnorm(x, mean = 200, sd = 45),
+ color="red",
+ size=1)
+```
+
+We supplied the `fun` argument with another built-in function, `dnorm` which generates the normal distribution density for a given value or set of values (x). There are analogous density functions for other distributions (i.e. `dexp`, `dunif`, `dbinom`).
+
+## Exercise 1
+
+Using the ggplot function, write the R code necessary to recreate the plot uploaded to the document on BruinLearn (Note: because you will be randomly generating numbers, your histogram will not look identical to the histogram
+uploaded. However, the title, axis labels, number of bins (30), colors (mediumpurple, black, and blue), and the
+curve in your plot should all be identical to the plot):
+
+```{r}
+x2 <- rexp(1000, rate=4.00)
+
+ggplot(data.frame(x2), aes(x2)) + 
+  geom_histogram(aes(x=x2, y=after_stat(density)), 
+                 bins=30, 
+                 fill="mediumpurple", 
+                 colour="black") +
+  labs(x="Values", y="Density") +
+  ggtitle(label="Randomly Generated Values", 
+          subtitle="Exponential Distribution with Mean 0.25") +
+  stat_function(fun = function(x) dexp(x, rate = 4.00), 
+                color="blue", 
+                size=1)
+```
+
+## Using a Function to Add Flexibility 
+
+It is often useful to create a function that accomplishes the random number generation and plotting tasks we just completed.
+
+Arguments can be used to flexibly specify a wide range of parameters, from the distribution parameter values to the color of the bars in the figure.
+
+Let’s create a function that allows you to specify the mean and standard deviation for the normal distribution from which 1000 random numbers will be generated and plotted.
+
+```{r}
+normplot <- function(mn,sdev) {
+ x3 <- rnorm(1000,mn,sdev) #defining x3 to be a sample of 1000 random numbers from the normal distribution with mean "mn" and sigma "sdev"
+ ggplot(data.frame(x3), aes(x3)) +
+ geom_histogram(aes(x=x3, y=after_stat(density)),
+ bins=30,
+ fill="violet",
+ colour="black") +
+ labs(x="Values", y="Density") +
+ ggtitle(label="Randomly Generated Values",
+ subtitle=paste("Normal Distribution with Mean ", mn,
+ " and Standard Deviation ", sdev,sep="")) +
+ stat_function(fun = function(x) dnorm(x, mean = mn, sd = sdev),
+ color="blue",
+ size=1)
+}
+```
+
+Notice the subtitle argument that makes use of the `paste` function.
+
+The paste function creates strings by pasting together all the arguments prior to the `sep=` argument.
+
+The value provided to the `sep=` argument is used as a separator, pasted between the other arguments. We specified `sep=""` to indicate no separator.
+
+This allowed us to create a string containing the values of `mn` and `sdev` rather than the text “mn” and “sdev” that would have appeared in our subtitle if we had specified the argument below.
+
+`subtitle= "Normal Distribution with Mean mn and Standard Deviation sdev”`
+
+Let’s call our `normplot` function.
+
+```{r}
+normplot(mn=45, sdev=5)
+```
+## Exercise 2 
+
+Turn the code you wrote for Exercise 1 into a function that takes additional arguments allowing the user to flexibly create plots. Include arguments to specify:
+
+    -The value of the exponential rate parameter
+    -The number of random numbers to generate
+    -The line color
+    -The fill color
+
+Make sure that all titles appropriately reflect the data being plotted.
+Name your function `expplot` and call the function once using argument values of your choosing.
+
+```{r}
+expplot <- function(rt,num,lclr,fclr) {
+  x4 <- rexp(num,rt)
+  ggplot(data.frame(x4), aes(x4)) + 
+    geom_histogram(aes(x=x4, y=after_stat(density)), 
+                   bins=30, 
+                   fill=fclr, 
+                   colour="black") +
+    labs(x="Values", y="Density") +
+    ggtitle(label="Randomly Generated Values", 
+            subtitle=paste("Exponential Distribution with Mean ",1/rt,sep="")) +
+    stat_function(fun = function(x) dexp(x, rate = rt), 
+                  color=lclr, 
+                  size=1)
+}
+```
+
+
+```{r}
+expplot(4, 200, "blue", "violet")
+```
+Let’s add even more flexibility to our code by allowing the distribution (normal versus exponential) to be specified as an argument.
+
+We will also need to include two arguments for distributional parameters even though we will only be using one when the exponential distribution is requested.
+
+```{r}
+norm.or.exp <- function(n,dist,par1,par2) {
+ if(dist == "Exponential") {
+    x1 <- rexp(n,par1)
+    st <- paste("Exponential Distribution with Rate ", 1/par1, sep="")
+    fn <- function(x) dexp(x, rate = par1)
+ } else if(dist == "Normal") {
+    x1 <- rnorm(n,par1,par2)
+    st <- paste("Normal Distribution with Mean ", par1,
+    " and Standard Deviation ", par2, sep="")
+    fn <- function(x) dnorm(x, mean = par1, sd = par2)
+ }
+ ggplot(data.frame(x1), aes(x1)) +
+  geom_histogram(aes(x=x1, y=after_stat(density)),
+                 bins=30,
+                 fill="lightblue",
+                 colour="black") +
+   labs(x="Values", y="Density") +
+ ggtitle(label="Randomly Generated Values",
+         subtitle= st) +
+ stat_function(fun = fn,
+               color="black",
+               size=1)
+}
+```
+
+We can now call this function specifying either Exponential or Normal and we will get the appropriate plot.
+
+```{r}
+norm.or.exp(1000, "Exponential", 10)
+```
+
+```{r}
+norm.or.exp(1000, "Normal", 10, 3)
+```
+
+## Exercise 3
+
+Edit the function we just wrote (`norm.or.exp`) to create a new function called `norm.or.exp.opt`.
+
+This new function should take arguments corresponding to the number of random numbers to
+generate, the mean, and the standard deviation.
+
+If the standard deviation is not specified when calling the function, the function should by default set
+the standard deviation equal to the mean (which must always be specified).
+
+Rather than letting the user who calls the function specify whether the distribution should be
+Exponential *or* Normal, let the decision be made by using the sample function (0.40 probability of
+selecting Exponential and 0.60 probability of selecting Normal) within the `norm.or.exp.opt`
+function.
+
+Call the function twice with the following arguments:
+
+First Call: number of random numbers = 1000, mean = 10
+Second Call: number of random numbers = 500, mean = 10, standard deviation = 4
+
+For each call you have a 40% probability of obtaining an exponential plot and a 60% probability of
+obtaining a normal plot.
+
+```{r}
+norm.or.exp.opt <- function(n,mn,sdev=mn) {
+  dist <- sample(c("EXP","NOR"), size=1, prob=c(0.4,0.6))
+  if(dist == "EXP") {
+    x1 <- rexp(n,1/mn)
+    st <- paste("Exponential Distribution with Mean ",mn, sep="")
+    fn <- function(x) dexp(x, rate = 1/mn)
+  } else if(dist == "NOR") {
+    x1 <- rnorm(n,mn,sdev)
+    st <- paste("Normal Distribution with Mean ", mn, " and Standard Deviation ", sdev, sep="")
+    fn <- function(x) dnorm(x, mean = mn, sd = sdev)
+  } 
+  ggplot(data.frame(x1), aes(x1)) + 
+    geom_histogram(aes(x=x1, y=after_stat(density)), 
+                   bins=30, 
+                   fill="lightblue", 
+                   colour="black") +
+    labs(x="Values", y="Density") +
+    ggtitle(label="Randomly Generated Values", 
+            subtitle= st) +
+    stat_function(fun = fn, 
+                  color="black", 
+                  size=1)
+}
+```
+
+```{r}
+norm.or.exp.opt(1000,10)
+```
+
+```{r}
+norm.or.exp.opt(500, 10, 4)
+```
+
+## Computing Probabilities Using Simulation
+
+It is also possible to calculate the probability of simple events using simulation. This is sometimes referred to as **Monte Carlo Simulation** or estimation.
+
+Suppose we roll two fair 6-sided die. What is the probability that their sum is 7 or greater?
+Obviously, we can figure this out by simply enumerating the 36 (6 x 6) different possible outcomes and counting the number of results that equate to a sum of 7 or higher (1-6, 6-1, 5-2, 2-5, 3-4, 4-3, 6-2, 2-6, 5-3, 3-5, 4-4, 6-3, 3-6, 5-4, 4-5, 6-4, 4-6, 5-5, 6-5, 5-6, 6-6) this would give a theoretical probability equal to 21/36 = 0.583.
+
+For demonstrations sake, we will show that we can also calculate this probability via simulation.
+Let’s create a function that simulates each roll of the die and returns TRUE if the sum is at least 7 and
+`FALSE` otherwise.
+
+```{r}
+HighRoll <- function(numDice, numSides, targetValue, numTrials){
+  apply(matrix(sample(1:numSides, numDice*numTrials, replace=TRUE), nrow=numDice), 2, sum) >= targetValue
+}
+
+# 1:numSides tells R which numbers to sample from
+# numDice*numTrials = number of dice rolled in total (example, if we do two trials with two dice, we've rolled 4 dice)
+# replace = TRUE is to sample with replacement
+```
+
+```{r}
+HighRoll(2,6,7,10)
+```
+
+If we assign this vector of `TRUE`s and `FALSE`s to a vector and calculate the mean across that vector,
+we can get an estimate of the probability of the sum being greater than or equal to 7.
+
+```{r}
+outcome <- HighRoll(2,6,7,10)
+mean(outcome)
+```
+
+This value may not be all that close to the theoretical answer of 0.583, but if we increase the
+numTrials argument we see that our estimate is greatly improved.
+
+```{r}
+outcome <- HighRoll(2,6,7,10000)
+mean(outcome)
+```
+
+## Exercise 4
+
+Using the HighRoll function we wrote previously, make a plot to examine the relationship between the simulation-based estimate of the probability and the number of trials.
+
+Assume you are rolling three 6-sided dice and that you are interested in a sum of 11 or greater (`targetValue = 11`).
+
+The plot you create should be a line graph with the number of trials on the x-axis and the simulation-based estimated probability on the y-axis.
+
+You should calculate and plot estimates for number of trials equal to each integer ranging from 1 to 300.
+
+Please make sure the line graph you produce has a title and appropriate x- and y-axis labels.
+
+```{r}
+HighRoll <- function(numDice, numSides, targetValue, numTrials){
+  apply(matrix(sample(1:numSides, numDice*numTrials, replace=TRUE), nrow=numDice), 2, sum) >= targetValue
+}
+
+x1 <- matrix(NA,nrow=300,ncol=2)
+
+for(i in 1:300){
+  x1[i,] <- c(i,mean(HighRoll(3,6,11,i)))
+}
+
+ggplot(data.frame(x1), aes(x=x1[,1], y=x1[,2])) +
+  geom_line(y=x1[,2])+
+  labs(x="Number of Trials", y="Estimated Probability") +
+  ggtitle(label="Estimated Probability of Sum >= 11 by Number of Trials")
+```
+
+## Using the `replicate` Function
+
+As you may recall, the sum of $N$ exponentially distributed random variables with the *rate* $M$
+follows a gamma distribution with **shape** parameter equal to $N$ and **scale** equal to $\frac{1}{M}s$.
+
+We would like to demonstrate this by plotting a histogram of the summed variable (based on the sum
+of randomly generated exponential variables) and then superimposing a curve of the gamma
+distribution.
+
+We would like to obtain 10,000 values based on the following set of commands:
+
+```{r}
+N <- 5
+M <- 0.1
+sum(rexp(n=N, rate=M))
+```
+
+Rather than using a `for` loop (which is notoriously slow) we can use the `replicate` function.
+
+```{r}
+reps <- 10000
+x1 <- replicate(reps, sum(rexp(n=N, rate=M)))
+head(x1)
+```
+
+To plot the gamma distribution curve, the following function can be supplied to ggplot’s `stat_function` function.
+
+`function(x) dgamma(x, shape=N, scale=1/M)`
+
+## Exercise 5
+
+Create a function to complete the task described directly above. The function should take arguments
+`reps`, `N`, and `M` and should result in a plot containing a histogram of random values generated by
+summing `N` exponential variables with rate `M`.
+
+Over the histogram, plot a curve indicating a gamma distribution with shape `N` and scale `1/M`.
+
+Call this function with the following argument values:
+
+    reps = 10000
+    N = 10
+    M = 0.2
+
+```{r}
+sum.exp <- function(reps, N, M) {
+  x1 <- replicate(reps, sum(rexp(n=N, rate=M)))
+  st <- paste("Gamma Distribution with Shape",N,"and Scale",1/M,sep=" ")
+  ggplot(data.frame(x1), aes(x1)) + 
+    geom_histogram(aes(x=x1, y=after_stat(density)), 
+                   bins=30,
+                   fill="lightblue",
+                   colour="black") +
+    labs(x="Values", y="Density") +
+    ggtitle(label=st) +
+    stat_function(fun=function(x) dgamma(x, shape=N, scale=1/M),
+                  color="red", 
+                  size=1)
+}
+```
+
+```{r}
+sum.exp(10000,10,0.2)
+```
+
+## Exercise 6
+
+Let's demonstrate that the following statement is true using simulated data:
+
+If $X_1$ and $X_2$ are independent exponential random variables with rate $\mu_1$ and $\mu_2$ respectively, then
+$\min(X_1, X_2)$ is an exponential random variable with rate $\mu$ = $\mu_1$ + $\mu_2$
+
+Let $X_1$ and $X_2$ be independent exponentially distributed random variables. Assume $X_1$ comes from
+an exponential distribution with rate $\mu_1 = 0.3$ and that $X_2$ comes from an exponential distribution with rate
+$\mu_2 = 0.2$.
+
+Let $M$ equal the minimum of $X_1$ and $X_2$. Estimate the probability that $M < 2$ using at least 500,000
+replicates.
+
+To demonstrate equivalence, we use a call to the `pexp` function.
+
+You should obtain two similar values. When you present your estimates, please include 5 digits to the
+right of the decimal point.
+
+```{r}
+reps <- 500000
+# M <- replicate(reps, min(rexp(1, rate=0.3),rexp(1,rate=0.2)))
+M <- pmin(rexp(reps, rate=0.3), rexp(reps, rate=0.2))
+print(sum(M < 2)/length(M), digits = 5) # empirical probability that M < 2 
+```
+
+```{r}
+pexp(2, 0.5)
+# Directly calculating the probability of x being less than 2 
+# from an exponential distribution with rate equal to 0.5 (mu_1 + mu_2)
+```
+
